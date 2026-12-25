@@ -401,13 +401,16 @@ jobs:
             echo "::error::No release files found" >&2
             exit 1
           fi
-          echo "Uploading $(echo "$files" | wc -l) assets to $tag"
-          gh release create "$tag" \
-            --title "$tag" \
-            --generate-notes \
-            --target "$GITHUB_SHA" \
-            --notes "Automated multi-platform build of The Professor (client + super admin)." \
-            $files || {
-              echo "Release already exists -- replacing assets..."
-              gh release upload "$tag" $files --clobber
-            }
+          echo "Found $(echo "$files" | wc -l) assets to publish to $tag"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --title "$tag" \
+              --generate-notes \
+              --target "$GITHUB_SHA" \
+              --notes "Automated multi-platform build of The Professor (client + super admin)."
+          fi
+          # Upload each asset individually so large files do not time out
+          for f in $files; do
+            echo "Uploading $(basename "$f")"
+            gh release upload "$tag" --clobber "$f"
+          done
