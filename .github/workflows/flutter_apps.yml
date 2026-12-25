@@ -1,0 +1,55 @@
+name: Flutter apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - '.github/workflows/flutter_apps.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - '.github/workflows/flutter_apps.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.27.4
+
+jobs:
+  super_admin:
+    name: Super Admin (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [analyze, test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        working-directory: apps/super_admin
+        run: flutter pub get
+
+      - name: Analyze
+        if: matrix.suite == 'analyze'
+        working-directory: apps/super_admin
+        run: flutter analyze
+
+      - name: Test
+        if: matrix.suite == 'test'
+        working-directory: apps/super_admin
+        run: flutter test

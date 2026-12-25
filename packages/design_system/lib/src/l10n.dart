@@ -137,6 +137,8 @@ const Map<String, String> _en = {
   'common.dark': 'Dark',
   'common.offline': 'Offline',
   'common.online': 'Online',
+  'common.copy': 'Copy',
+  'common.copied': 'Copied',
   // Auth / onboarding
   'auth.login': 'Sign in',
   'auth.logout': 'Sign out',
@@ -160,6 +162,7 @@ const Map<String, String> _en = {
   'auth.reset_sent': 'Password reset instructions have been sent to your email',
   'auth.invalid_credentials': 'Invalid email or password',
   'auth.email_unconfirmed': 'Please confirm your email address first',
+  'auth.invalid_email': 'Enter a valid email address',
   'auth.password_short': 'Password must be at least 8 characters',
   'auth.password_mismatch': 'Passwords do not match',
   'auth.mfa_title': 'Two-factor verification',
@@ -597,6 +600,7 @@ const Map<String, String> _en = {
   'admin.grace_days': 'Grace Days',
   'admin.supersede': 'Supersede current active license',
   'admin.plans': 'Subscription Plans',
+  'admin.licenses': 'Licenses',
   'admin.plans_subtitle': 'Configure plans, pricing, limits and features — no plan data is hardcoded in the apps',
   'admin.plan_code': 'Plan Code',
   'admin.price': 'Price',
@@ -652,6 +656,9 @@ const Map<String, String> _en = {
   'admin.owner': 'Owner',
   'admin.search_tenants': 'Search by name, slug or email',
   'admin.only_billing': 'Billing administrators can manage licenses',
+  'admin.plan': 'Plan',
+  'admin.counts': 'Counts',
+  'admin.auto_renew': 'Auto renew',
 };
 
 const Map<String, String> _ar = {
@@ -734,6 +741,8 @@ const Map<String, String> _ar = {
   'common.dark': 'داكن',
   'common.offline': 'غير متصل',
   'common.online': 'متصل',
+  'common.copy': 'نسخ',
+  'common.copied': 'تم النسخ',
   'auth.login': 'تسجيل الدخول',
   'auth.logout': 'تسجيل الخروج',
   'auth.register': 'إنشاء حساب أعمال',
@@ -756,6 +765,7 @@ const Map<String, String> _ar = {
   'auth.reset_sent': 'تم إرسال تعليمات إعادة تعيين كلمة المرور إلى بريدك',
   'auth.invalid_credentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
   'auth.email_unconfirmed': 'يرجى تأكيد بريدك الإلكتروني أولاً',
+  'auth.invalid_email': 'أدخل بريداً إلكترونياً صحيحاً',
   'auth.password_short': 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
   'auth.password_mismatch': 'كلمتا المرور غير متطابقتين',
   'auth.mfa_title': 'التحقق بخطوتين',
@@ -1179,6 +1189,7 @@ const Map<String, String> _ar = {
   'admin.grace_days': 'أيام السماح',
   'admin.supersede': 'استبدال الترخيص النشط الحالي',
   'admin.plans': 'خطط الاشتراك',
+  'admin.licenses': 'التراخيص',
   'admin.plans_subtitle': 'تكوين الخطط والأسعار والحدود والمزايا — لا توجد بيانات خطط ثابتة في التطبيقات',
   'admin.plan_code': 'رمز الخطة',
   'admin.price': 'السعر',
@@ -1234,4 +1245,7 @@ const Map<String, String> _ar = {
   'admin.owner': 'المالك',
   'admin.search_tenants': 'ابحث بالاسم أو المعرف أو البريد',
   'admin.only_billing': 'مشرفو الفوترة فقط يمكنهم إدارة التراخيص',
+  'admin.plan': 'الخطة',
+  'admin.counts': 'الإحصاءات',
+  'admin.auto_renew': 'تجديد تلقائي',
 };
