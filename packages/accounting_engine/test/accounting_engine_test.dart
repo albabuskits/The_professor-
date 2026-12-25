@@ -290,8 +290,12 @@ void main() {
 
       final tb = ledger.trialBalance();
       expect(tb.isBalanced, isTrue);
+      // Trial balance totals are gross posted debits/credits (mirrors app.trial_balance_json):
+      // 1000 capital + 600 purchase + 209.5 sale + 120 COGS + 25 rent + 40 transfer = 1994.5.
+      expect(tb.totalDebit.toString(), '1994.5000');
+      expect(tb.totalCredit.toString(), '1994.5000');
       // Assets 935 + 40 + 480 + 199.5 = 1654.5; liabilities 600 + VAT 9.5 = 609.5; equity 1000; earnings = 200 - 10 - 120 - 25 = 45
-      expect(tb.totalDebit.toString(), '1654.5000');
+
       final pnl = ledger.profitAndLoss();
       expect(pnl.totalRevenue.toString(), '200.0000');
       expect(pnl.totalExpenses.toString(), '155.0000');

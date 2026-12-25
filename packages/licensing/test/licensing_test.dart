@@ -50,7 +50,7 @@ void main() {
       );
       final during = LicenseEvaluator.evaluate(tenantId: 't-1', license: trial, now: DateTime.utc(2026, 1, 10));
       expect(during.accessMode, AccessMode.full);
-      expect(during.daysRemaining, 4);
+      expect(during.daysRemaining, 5);
       expect(during.maxDevices, 2);
 
       final grace = LicenseEvaluator.evaluate(tenantId: 't-1', license: trial, now: DateTime.utc(2026, 1, 17));

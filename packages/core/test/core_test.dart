@@ -8,7 +8,7 @@ void main() {
       expect(Money.parse('-0.0001').toString(), '-0.0001');
       expect(Money.parse('0').toString(), '0.0000');
       expect(Money.parse('1,234.5678').toString(), '1234.5678');
-      expect(Money.parse('12.34567'), throwsFormatException);
+      expect(() => Money.parse('12.34567'), throwsFormatException);
       expect(Money.parse('12.34567', rounding: RoundingMode.halfUp).toString(), '12.3457');
     });
 
