@@ -89,14 +89,18 @@ jobs:
       - name: Build
         shell: bash
         working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          DEFINES="--dart-define=SUPABASE_URL=${SUPABASE_URL} --dart-define=SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
           case "${{ matrix.platform }}" in
             linux)
               export CXXFLAGS="-Wno-deprecated-literal-operator"
-              flutter build linux --release
+              flutter build linux --release $DEFINES
               ;;
-            windows) flutter build windows --release ;;
-            macos)   flutter build macos --release ;;
+            windows) flutter build windows --release $DEFINES ;;
+            macos)   flutter build macos --release $DEFINES ;;
           esac
 
       - name: Package artifact
@@ -245,10 +249,14 @@ jobs:
       - name: Build
         shell: bash
         working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          DEFINES="--dart-define=SUPABASE_URL=${SUPABASE_URL} --dart-define=SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
           case "${{ matrix.platform }}" in
-            android) flutter build apk --release ;;
-            ios)     flutter build ios --release --no-codesign ;;
+            android) flutter build apk --release $DEFINES ;;
+            ios)     flutter build ios --release --no-codesign $DEFINES ;;
           esac
 
       - name: Pin Gradle and AGP for JDK 17
