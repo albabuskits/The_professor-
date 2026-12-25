@@ -12,10 +12,9 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.27.4
-  VERSION: ${{ github.ref_name }}
 
 jobs:
-  build:
+  build-desktop:
     name: ${{ matrix.app }} (${{ matrix.platform }})
     runs-on: ${{ matrix.runs_on }}
     timeout-minutes: 60
@@ -26,73 +25,21 @@ jobs:
           - app: super_admin
             platform: linux
             runs_on: ubuntu-latest
-            create_targets: --platforms=linux
-            build_cmd: flutter build linux --release
-            upload_pattern: build/linux/x64/release/**/*.tar.gz
-            upload_name: professor_super_admin_linux
           - app: super_admin
             platform: windows
             runs_on: windows-latest
-            create_targets: --platforms=windows
-            build_cmd: flutter build windows --release
-            upload_pattern: build/windows/x64/runner/Release/**/*.exe
-            upload_name: professor_super_admin_windows
           - app: super_admin
             platform: macos
             runs_on: macos-latest
-            create_targets: --platforms=macos
-            build_cmd: flutter build macos --release
-            upload_pattern: build/macos/Build/Products/Release/*.app
-            upload_name: professor_super_admin_macos
-          - app: super_admin
-            platform: android
-            runs_on: ubuntu-latest
-            create_targets: --platforms=android
-            build_cmd: flutter build apk --release
-            upload_pattern: build/app/outputs/flutter-apk/*.apk
-            upload_name: professor_super_admin_android
-          - app: super_admin
-            platform: ios
-            runs_on: macos-latest
-            create_targets: --platforms=ios
-            build_cmd: flutter build ipa --no-codesign --release
-            upload_pattern: build/ios/ipa/*.ipa
-            upload_name: professor_super_admin_ios
           - app: client
             platform: linux
             runs_on: ubuntu-latest
-            create_targets: --platforms=linux
-            build_cmd: flutter build linux --release
-            upload_pattern: build/linux/x64/release/**/*.tar.gz
-            upload_name: professor_client_linux
           - app: client
             platform: windows
             runs_on: windows-latest
-            create_targets: --platforms=windows
-            build_cmd: flutter build windows --release
-            upload_pattern: build/windows/x64/runner/Release/**/*.exe
-            upload_name: professor_client_windows
           - app: client
             platform: macos
             runs_on: macos-latest
-            create_targets: --platforms=macos
-            build_cmd: flutter build macos --release
-            upload_pattern: build/macos/Build/Products/Release/*.app
-            upload_name: professor_client_macos
-          - app: client
-            platform: android
-            runs_on: ubuntu-latest
-            create_targets: --platforms=android
-            build_cmd: flutter build apk --release
-            upload_pattern: build/app/outputs/flutter-apk/*.apk
-            upload_name: professor_client_android
-          - app: client
-            platform: ios
-            runs_on: macos-latest
-            create_targets: --platforms=ios
-            build_cmd: flutter build ipa --no-codesign --release
-            upload_pattern: build/ios/ipa/*.ipa
-            upload_name: professor_client_ios
     steps:
       - uses: actions/checkout@v4
 
@@ -104,9 +51,14 @@ jobs:
 
       - name: Generate platform folders
         working-directory: apps/${{ matrix.app }}
-        run: flutter create ${{ matrix.create_targets }} .
+        run: |
+          case "${{ matrix.platform }}" in
+            linux)   flutter create --platforms=linux . ;;
+            windows) flutter create --platforms=windows . ;;
+            macos)   flutter create --platforms=macos . ;;
+          esac
 
-      - name: Generate Drift code (when matrix.app == client)
+      - name: Generate Drift code (client dependency)
         if: matrix.app == 'client'
         run: |
           cd packages/database
@@ -119,46 +71,152 @@ jobs:
 
       - name: Build
         working-directory: apps/${{ matrix.app }}
-        run: ${{ matrix.build_cmd }}
+        run: |
+          case "${{ matrix.platform }}" in
+            linux)   flutter build linux --release ;;
+            windows) flutter build windows --release ;;
+            macos)   flutter build macos --release ;;
+          esac
+
+      - name: Package artifact
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          base="professor_${{ matrix.app }}_${tag}_${{ matrix.platform }}"
+          mkdir -p "$HOME/dist"
+          dest="$HOME/dist/$base.tar.gz"
+          case "${{ matrix.platform }}" in
+            linux)
+              tar czf "$dest" -C build/linux/x64/release bundle/
+              ;;
+            windows)
+              # Windows output is at build/windows/x64/runner/Release/
+              tar czf "$dest" -C build/windows/x64/runner Release/
+              ;;
+            macos)
+              # macOS .app bundle lives under build/macos/Build/Products/Release/
+              tar czf "$dest" -C build/macos/Build/Products/Release "*.app"
+              ;;
+          esac
+          echo "PACKAGED=$dest" >> "$GITHUB_ENV"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.upload_name }}_${{ env.VERSION }}
-          path: ${{ matrix.upload_pattern }}
+          name: professor_${{ matrix.app }}_${{ github.ref_name }}_${{ matrix.platform }}
+          path: ~/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-mobile:
+    name: ${{ matrix.app }} (${{ matrix.platform }})
+    runs-on: ${{ matrix.runs_on }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: super_admin
+            platform: android
+            runs_on: ubuntu-latest
+          - app: client
+            platform: android
+            runs_on: ubuntu-latest
+          - app: super_admin
+            platform: ios
+            runs_on: macos-latest
+          - app: client
+            platform: ios
+            runs_on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate platform folders
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          case "${{ matrix.platform }}" in
+            android) flutter create --platforms=android . ;;
+            ios)     flutter create --platforms=ios . ;;
+          esac
+
+      - name: Generate Drift code (client dependency)
+        if: matrix.app == 'client'
+        run: |
+          cd packages/database
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Resolve dependencies
+        working-directory: apps/${{ matrix.app }}
+        run: flutter pub get
+
+      - name: Build
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          case "${{ matrix.platform }}" in
+            android) flutter build apk --release ;;
+            ios)     flutter build ipa --no-codesign --release ;;
+          esac
+
+      - name: Stage artifact
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          mkdir -p "$HOME/dist"
+          case "${{ matrix.platform }}" in
+            android)
+              cp build/app/outputs/flutter-apk/app-release.apk \
+                 "$HOME/dist/professor_${{ matrix.app }}_${GITHUB_REF_NAME}_android.apk"
+              ;;
+            ios)
+              cp build/ios/ipa/*.ipa \
+                 "$HOME/dist/professor_${{ matrix.app }}_${GITHUB_REF_NAME}_ios.ipa"
+              ;;
+          esac
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor_${{ matrix.app }}_${{ github.ref_name }}_${{ matrix.platform }}
+          path: ~/dist/*
           if-no-files-found: error
 
   release:
-    name: Attach to GitHub Release
-    needs: build
+    name: Publish GitHub Release
+    needs: [build-desktop, build-mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: '*_${{ env.VERSION }}'
           merge-multiple: true
 
-      - name: Publish release assets
+      - name: Create or update release
         run: |
           tag="${GITHUB_REF_NAME}"
           files=$(find dist -type f | sort)
           if [ -z "$files" ]; then
-            echo "No release files found" >&2
+            echo "::error::No release files found" >&2
             exit 1
           fi
-          # Create release with the first asset, then upload the rest
-          first=$(echo "$files" | head -1)
-          rest=$(echo "$files" | tail -n +2)
+          echo "Uploading $(echo "$files" | wc -l) assets to $tag"
           gh release create "$tag" \
             --title "$tag" \
             --generate-notes \
             --target "$GITHUB_SHA" \
-            --notes "Automated build of all platforms for The Professor (client + super admin)." \
-            "$first"
-          if [ -n "$rest" ]; then
-            gh release upload "$tag" $rest
-          fi
+            --notes "Automated multi-platform build of The Professor (client + super admin)." \
+            $files || {
+              echo "Release already exists — uploading additional assets…"
+              gh release upload "$tag" $files --clobber
+            }
