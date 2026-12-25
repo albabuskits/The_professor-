@@ -57,6 +57,12 @@ Widget _app(Widget child, _Harness harness, {List<Override> extra = const []}) {
   );
 }
 
+Future<void> _setLargeSurface(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1200, 1000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets('LoginPage validates empty and malformed input', (tester) async {
     final harness = _Harness();
@@ -120,6 +126,7 @@ void main() {
     final harness = _Harness();
     harness.authGateway.user = testUser;
     harness.gateway.dashboardError = mfaRequired;
+    await _setLargeSurface(tester);
     await tester.pumpWidget(_app(const MfaPage(), harness));
     await tester.pumpAndSettle();
 

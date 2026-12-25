@@ -341,6 +341,17 @@ Future<void> expectFailure(Future<Object?> future, String code) async {
   }
 }
 
+/// Some AdminService validation errors throw synchronously (before any
+/// await), so those calls must be wrapped in a closure.
+Future<void> expectFailureSync(void Function() action, String code) async {
+  try {
+    action();
+    fail('Expected AppFailure($code)');
+  } on AppFailure catch (failure) {
+    expect(failure.code, code);
+  }
+}
+
 const AppFailure mfaRequired = AppFailure(
   'PERMISSION_DENIED',
   'multi-factor authentication (AAL2) is required for administrative actions',

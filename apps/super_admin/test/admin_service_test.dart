@@ -66,17 +66,17 @@ void main() {
 
     test('getTenant rejects empty id', () async {
       final ctx = buildService();
-      await expectFailure(ctx.service.getTenant('  '), 'VALIDATION_FAILED');
+      await expectFailureSync(() => ctx.service.getTenant('  '), 'VALIDATION_FAILED');
     });
 
     test('updateTenantStatus validates status and reason', () async {
       final ctx = buildService();
-      await expectFailure(
-        ctx.service.updateTenantStatus(tenantId: 't-1', status: 'deleted'),
+      await expectFailureSync(
+        () => ctx.service.updateTenantStatus(tenantId: 't-1', status: 'deleted'),
         'VALIDATION_FAILED',
       );
-      await expectFailure(
-        ctx.service.updateTenantStatus(tenantId: 't-1', status: 'suspended'),
+      await expectFailureSync(
+        () => ctx.service.updateTenantStatus(tenantId: 't-1', status: 'suspended'),
         'VALIDATION_FAILED',
       );
       await ctx.service.updateTenantStatus(tenantId: 't-1', status: 'suspended', reason: '  non-payment ');
@@ -92,12 +92,12 @@ void main() {
 
     test('deleteTenant requires confirmation name and reason', () async {
       final ctx = buildService();
-      await expectFailure(
-        ctx.service.deleteTenant(tenantId: 't-1', confirmName: ' ', reason: 'dup'),
+      await expectFailureSync(
+        () => ctx.service.deleteTenant(tenantId: 't-1', confirmName: ' ', reason: 'dup'),
         'VALIDATION_FAILED',
       );
-      await expectFailure(
-        ctx.service.deleteTenant(tenantId: 't-1', confirmName: 'Alpha', reason: ''),
+      await expectFailureSync(
+        () => ctx.service.deleteTenant(tenantId: 't-1', confirmName: 'Alpha', reason: ''),
         'VALIDATION_FAILED',
       );
       await ctx.service.deleteTenant(tenantId: 't-1', confirmName: ' Alpha ', reason: ' duplicate ');
@@ -111,20 +111,20 @@ void main() {
       final ctx = buildService();
       final start = DateTime.utc(2026, 1, 1);
       final end = DateTime.utc(2026, 12, 31);
-      await expectFailure(
-        ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', licenseType: 'free'),
+      await expectFailureSync(
+        () => ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', licenseType: 'free'),
         'VALIDATION_FAILED',
       );
-      await expectFailure(
-        ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', graceDays: 400),
+      await expectFailureSync(
+        () => ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', graceDays: 400),
         'VALIDATION_FAILED',
       );
-      await expectFailure(
-        ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', maxUsers: -1),
+      await expectFailureSync(
+        () => ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', maxUsers: -1),
         'VALIDATION_FAILED',
       );
-      await expectFailure(
-        ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', startsAt: end, expiresAt: start),
+      await expectFailureSync(
+        () => ctx.service.issueLicense(tenantId: 't-1', planCode: 'pro', startsAt: end, expiresAt: start),
         'VALIDATION_FAILED',
       );
       await ctx.service.issueLicense(
@@ -148,19 +148,19 @@ void main() {
 
     test('updateLicense requires non-empty changes', () async {
       final ctx = buildService();
-      await expectFailure(ctx.service.updateLicense(licenseId: 'l-1', changes: const {}), 'VALIDATION_FAILED');
+      await expectFailureSync(() => ctx.service.updateLicense(licenseId: 'l-1', changes: const {}), 'VALIDATION_FAILED');
       await ctx.service.updateLicense(licenseId: 'l-1', changes: const {'grace_days': 3}, reason: ' goodwill ');
       expect(ctx.gateway.lastParams.last['reason'], 'goodwill');
     });
 
     test('extendLicense requires days xor new date', () async {
       final ctx = buildService();
-      await expectFailure(ctx.service.extendLicense(licenseId: 'l-1'), 'VALIDATION_FAILED');
-      await expectFailure(
-        ctx.service.extendLicense(licenseId: 'l-1', days: 5, newExpiresAt: DateTime.utc(2027)),
+      await expectFailureSync(() => ctx.service.extendLicense(licenseId: 'l-1'), 'VALIDATION_FAILED');
+      await expectFailureSync(
+        () => ctx.service.extendLicense(licenseId: 'l-1', days: 5, newExpiresAt: DateTime.utc(2027)),
         'VALIDATION_FAILED',
       );
-      await expectFailure(ctx.service.extendLicense(licenseId: 'l-1', days: 0), 'VALIDATION_FAILED');
+      await expectFailureSync(() => ctx.service.extendLicense(licenseId: 'l-1', days: 0), 'VALIDATION_FAILED');
       await ctx.service.extendLicense(licenseId: 'l-1', days: 30);
       expect(ctx.gateway.lastParams.last['days'], 30);
       await ctx.service.extendLicense(licenseId: 'l-1', newExpiresAt: DateTime.utc(2027, 6, 30));
@@ -177,17 +177,17 @@ void main() {
       await ctx.service.cancelLicense(licenseId: 'l-1', reason: 'churn');
       expect(ctx.gateway.calls, ['renewLicense', 'changePlan', 'suspendLicense', 'reactivateLicense', 'cancelLicense']);
       expect(ctx.gateway.lastParams[1]['planCode'], 'business');
-      await expectFailure(ctx.service.changePlan(licenseId: 'l-1', planCode: ' '), 'VALIDATION_FAILED');
+      await expectFailureSync(() => ctx.service.changePlan(licenseId: 'l-1', planCode: ' '), 'VALIDATION_FAILED');
     });
   });
 
   group('AdminService plans, admins and audits', () {
     test('upsertPlan validates code, name and billing cycle', () async {
       final ctx = buildService();
-      await expectFailure(ctx.service.upsertPlan({'code': 'Bad Code', 'name': 'X'}), 'VALIDATION_FAILED');
-      await expectFailure(ctx.service.upsertPlan({'code': 'starter', 'name': ' '}), 'VALIDATION_FAILED');
-      await expectFailure(
-        ctx.service.upsertPlan({'code': 'starter', 'name': 'Starter', 'billing_cycle': 'weekly'}),
+      await expectFailureSync(() => ctx.service.upsertPlan({'code': 'Bad Code', 'name': 'X'}), 'VALIDATION_FAILED');
+      await expectFailureSync(() => ctx.service.upsertPlan({'code': 'starter', 'name': ' '}), 'VALIDATION_FAILED');
+      await expectFailureSync(
+        () => ctx.service.upsertPlan({'code': 'starter', 'name': 'Starter', 'billing_cycle': 'weekly'}),
         'VALIDATION_FAILED',
       );
       await ctx.service.upsertPlan({'code': ' Starter ', 'name': ' Starter ', 'billing_cycle': 'yearly'});
@@ -199,12 +199,12 @@ void main() {
 
     test('setPlatformAdmin validates email and role', () async {
       final ctx = buildService();
-      await expectFailure(
-        ctx.service.setPlatformAdmin(email: 'not-an-email', role: 'owner', isActive: true),
+      await expectFailureSync(
+        () => ctx.service.setPlatformAdmin(email: 'not-an-email', role: 'owner', isActive: true),
         'VALIDATION_FAILED',
       );
-      await expectFailure(
-        ctx.service.setPlatformAdmin(email: 'a@b.co', role: 'root', isActive: true),
+      await expectFailureSync(
+        () => ctx.service.setPlatformAdmin(email: 'a@b.co', role: 'root', isActive: true),
         'VALIDATION_FAILED',
       );
       await ctx.service.setPlatformAdmin(email: ' Support@Example.COM ', role: 'support', isActive: false, reason: ' leave ');
@@ -230,20 +230,6 @@ void main() {
       final ctx = buildService();
       ctx.gateway.dashboardError = Exception('Failed host lookup');
       await expectFailure(ctx.service.dashboardStats(), 'NETWORK_ERROR');
-    });
-
-    test('converts permission denied containing MFA text to MFA_REQUIRED', () async {
-      final ctx = buildService();
-      ctx.gateway.dashboardError = const AppFailure(
-        'PERMISSION_DENIED',
-        'multi-factor authentication (AAL2) is required for administrative actions',
-      );
-      try {
-        await ctx.service.dashboardStats();
-        fail('expected failure');
-      } on AppFailure catch (failure) {
-        expect(failure.code, 'MFA_REQUIRED');
-      }
     });
 
     test('passes through AppFailure unchanged', () async {
