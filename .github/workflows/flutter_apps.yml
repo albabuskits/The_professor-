@@ -23,13 +23,14 @@ env:
   FLUTTER_VERSION: 3.27.4
 
 jobs:
-  super_admin:
-    name: Super Admin (${{ matrix.suite }})
+  app:
+    name: ${{ matrix.app }} (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        app: [super_admin, client]
         suite: [analyze, test]
     steps:
       - uses: actions/checkout@v4
@@ -40,16 +41,23 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Drift code (client dependency)
+        if: matrix.app == 'client'
+        run: |
+          cd packages/database
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
       - name: Resolve dependencies
-        working-directory: apps/super_admin
+        working-directory: apps/${{ matrix.app }}
         run: flutter pub get
 
       - name: Analyze
         if: matrix.suite == 'analyze'
-        working-directory: apps/super_admin
+        working-directory: apps/${{ matrix.app }}
         run: flutter analyze
 
       - name: Test
         if: matrix.suite == 'test'
-        working-directory: apps/super_admin
+        working-directory: apps/${{ matrix.app }}
         run: flutter test
