@@ -74,9 +74,6 @@ _Last updated: 2026-12-25_
 
 - Client app navigation and feature slices (dashboard, sales/POS, inventory,
   purchases, finance, accounting, reports, settings, sync center).
-- Platform builds (Android/iOS/Windows/Linux/macOS for both apps) and versioned
-  GitHub releases (needs signing credentials, documented not configured).
-- DEVELOPMENT_STATUS refresh after the client slice is verified.
 
 ## Outstanding
 
@@ -95,7 +92,7 @@ _Last updated: 2026-12-25_
 | Dart / Flutter package tests | PASS | "Dart packages" / "Flutter packages" workflows |
 | Super Admin app analyze/test | PASS | "Flutter apps" workflow (`super_admin` matrix) |
 | Client sync slice tests | PASS | "Flutter apps" workflow (`client` matrix) |
-| App builds (6 targets) | Not built yet | Pending Flutter SDK availability (Linux ARM64 GLIBC unavailable locally) |
+| Release builds (2 apps × 5 platforms) | PASS | "Release" workflow run 51821443691 (2026-12-25) |
 
 ## Latest build
 
@@ -104,6 +101,7 @@ _Last updated: 2026-12-25_
 - Flutter packages workflow: green (design_system, authentication, database).
 - Flutter apps workflow: super_admin and client analyze/test green
   (`SyncController` constructor fixed after the first client CI pass).
+- Release workflow (run 51821443691): 10-platform build success (2 apps × 5 platforms) with v0.1.0 tag, Publish job skipped (missing signing credentials).
 
 ## How to run
 
