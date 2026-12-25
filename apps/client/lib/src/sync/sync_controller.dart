@@ -8,14 +8,11 @@ import 'package:professor_synchronization/professor_synchronization.dart';
 /// after the mirror write succeeded.
 class SyncController {
   SyncController({
-    required SyncEngine engine,
-    required SyncPuller puller,
-    required DriftServerMirror mirror,
+    required this.engine,
+    required this.puller,
+    required this.mirror,
     this.interval = const Duration(hours: 6),
-  })  : engine = engine,
-        puller = puller,
-        mirror = mirror,
-        interval = interval;
+  });
 
   final SyncEngine engine;
   final SyncPuller puller;
@@ -48,6 +45,5 @@ class SyncController {
     _timer = null;
   }
 
-  @override
   void dispose() => stop();
 }
