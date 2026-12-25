@@ -112,13 +112,6 @@ class Fixed4 implements Comparable<Fixed4> {
   Fixed4 get absFixed => Fixed4.fromMinor(minor.abs());
   Fixed4 get negated => Fixed4.fromMinor(-minor);
 
-  Fixed4 operator +(Fixed4 other) => Fixed4.fromMinor(minor + other.minor);
-  Fixed4 operator -(Fixed4 other) => Fixed4.fromMinor(minor - other.minor);
-  Fixed4 operator -() => Fixed4.fromMinor(-minor);
-
-  Fixed4 operator *(Fixed4 other) => multiply(other);
-  Fixed4 operator /(Fixed4 other) => divide(other);
-
   /// Exact product rounded to 4 decimal places (default half-up).
   Fixed4 multiply(Fixed4 other, {RoundingMode rounding = RoundingMode.halfUp}) =>
       Fixed4.fromMinor(roundDivide(minor * other.minor, _scale, rounding));

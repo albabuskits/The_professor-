@@ -18,7 +18,7 @@ class RateCalculator {
   /// Extracts the tax component from a tax-inclusive amount:
   /// `amount - round(amount * 100 / (100 + rate), 4)`.
   static Money inclusiveTax(Fixed4 grossAmount, Fixed4 ratePercent) {
-    final divisor = _hundred + ratePercent;
+    final divisor = Fixed4.fromMinor(_hundred.minor + ratePercent.minor);
     final netFixed = grossAmount.multiply(_hundred).divide(divisor);
     final net = Money.fromMinor(netFixed.minor);
     return Money.fromMinor(grossAmount.minor) - net;

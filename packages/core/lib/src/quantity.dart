@@ -4,7 +4,7 @@ export 'fixed4.dart';
 
 /// An exact inventory quantity with 4 decimal places.
 class Quantity extends Fixed4 {
-  const Quantity.fromMinor(super.minor);
+  const Quantity.fromMinor(BigInt minor) : super.fromMinor(minor);
 
   factory Quantity.fromFixed(Fixed4 value) => Quantity.fromMinor(value.minor);
 
@@ -29,7 +29,7 @@ class Quantity extends Fixed4 {
 
 /// A percentage rate (for example `5` = 5%).
 class Rate extends Fixed4 {
-  const Rate.fromMinor(super.minor);
+  const Rate.fromMinor(BigInt minor) : super.fromMinor(minor);
 
   /// `Rate.percent('5')` → 5%. Four decimal places of a percent are supported.
   static Rate percent(String value) => Rate.fromMinor(Fixed4.parse(value).minor);

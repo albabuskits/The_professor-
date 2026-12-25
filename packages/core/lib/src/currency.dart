@@ -21,11 +21,11 @@ class Currency {
 
   String name(bool arabic) => arabic ? nameAr : nameEn;
 
-  static const yen = Currency(code: 'YER', nameEn: 'Yemeni Rial', nameAr: 'ريال يمني', symbol: '﷼', decimals: 0);
+  static const yer = Currency(code: 'YER', nameEn: 'Yemeni Rial', nameAr: 'ريال يمني', symbol: '﷼', decimals: 0);
   static const sar = Currency(code: 'SAR', nameEn: 'Saudi Riyal', nameAr: 'ريال سعودي', symbol: '﷼', decimals: 2);
   static const usd = Currency(code: 'USD', nameEn: 'US Dollar', nameAr: 'دولار أمريكي', symbol: '\$', decimals: 2);
 
-  static const List<Currency> builtIn = [yen, sar, usd];
+  static const List<Currency> builtIn = [yer, sar, usd];
 
   static Currency byCode(String code) {
     final upper = code.toUpperCase();

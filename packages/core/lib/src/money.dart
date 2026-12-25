@@ -5,7 +5,7 @@ import 'fixed4.dart';
 /// All arithmetic routes through [Fixed4] and rounding is half away from zero,
 /// matching PostgreSQL's `round(numeric)` and `numeric(19,4)` columns.
 class Money extends Fixed4 {
-  const Money.fromMinor(super.minor);
+  const Money.fromMinor(BigInt minor) : super.fromMinor(minor);
 
   factory Money.fromFixed(Fixed4 value) => Money.fromMinor(value.minor);
 
