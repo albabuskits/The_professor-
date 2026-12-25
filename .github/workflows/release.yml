@@ -1,4 +1,4 @@
-name: Release
+name: Android Build
 
 on:
   push:
@@ -7,162 +7,25 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: android-build-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   FLUTTER_VERSION: 3.27.4
 
 jobs:
-  build-desktop:
-    name: ${{ matrix.app }} (${{ matrix.platform }})
-    runs-on: ${{ matrix.runs_on }}
+  build-android:
+    name: ${{ matrix.app }} (android)
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - app: super_admin
-            platform: linux
-            runs_on: ubuntu-latest
-          - app: super_admin
-            platform: windows
-            runs_on: windows-2022
-          - app: super_admin
-            platform: macos
-            runs_on: macos-latest
-          - app: client
-            platform: linux
-            runs_on: ubuntu-latest
-          - app: client
-            platform: windows
-            runs_on: windows-2022
-          - app: client
-            platform: macos
-            runs_on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Install Linux build deps
-        if: matrix.platform == 'linux'
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            clang cmake ninja-build pkg-config \
-            libgtk-3-dev libstdc++-12-dev \
-            libsecret-1-dev
-
-      - name: Generate platform folders
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        run: |
-          case "${{ matrix.platform }}" in
-            linux)   flutter create --platforms=linux . ;;
-            windows)
-              flutter create --platforms=windows .
-              # Flutter 3.27 hardcodes the VS 2019 generator; use VS 2022 on the runner
-              sed -i 's/Visual Studio 16 2019/Visual Studio 17 2022/' windows/CMakeLists.txt
-              ;;
-            macos)   flutter create --platforms=macos . ;;
-          esac
-
-      - name: Generate Drift code (client dependency)
-        if: matrix.app == 'client'
-        shell: bash
-        run: |
-          cd packages/database
-          flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
-
-      - name: Resolve dependencies
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        run: flutter pub get
-
-      - name: Build
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          DEFINES="--dart-define=SUPABASE_URL=${SUPABASE_URL} --dart-define=SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
-          case "${{ matrix.platform }}" in
-            linux)
-              export CXXFLAGS="-Wno-deprecated-literal-operator"
-              flutter build linux --release $DEFINES
-              ;;
-            windows) flutter build windows --release $DEFINES ;;
-            macos)   flutter build macos --release $DEFINES ;;
-          esac
-
-      - name: Package artifact
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          base="professor_${{ matrix.app }}_${tag}_${{ matrix.platform }}"
-          mkdir -p "$HOME/dist"
-          dest="$HOME/dist/$base.tar.gz"
-          case "${{ matrix.platform }}" in
-            linux)
-              tar czf "$dest" -C build/linux/x64/release bundle/
-              ;;
-            windows)
-              tar czf "$dest" -C build/windows/x64/runner Release/
-              ;;
-            macos)
-              shopt -s nullglob
-              apps=(build/macos/Build/Products/Release/*.app)
-              if [ ${#apps[@]} -eq 0 ]; then
-                echo "No .app bundle produced" >&2
-                find build/macos/Build/Products -maxdepth 2 || true
-                exit 1
-              fi
-              tar czf "$dest" -C "$(dirname "${apps[0]}")" "$(basename "${apps[0]}")"
-              ;;
-          esac
-          ls -lh "$HOME/dist/"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: professor_${{ matrix.app }}_${{ github.ref_name }}_${{ matrix.platform }}
-          path: ~/dist/*.tar.gz
-          if-no-files-found: error
-
-  build-mobile:
-    name: ${{ matrix.app }} (${{ matrix.platform }})
-    runs-on: ${{ matrix.runs_on }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - app: super_admin
-            platform: android
-            runs_on: ubuntu-latest
-          - app: client
-            platform: android
-            runs_on: ubuntu-latest
-          - app: super_admin
-            platform: ios
-            runs_on: macos-latest
-          - app: client
-            platform: ios
-            runs_on: macos-latest
+        app: [super_admin, client]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
-        if: matrix.platform == 'android'
         with:
           distribution: temurin
           java-version: '17'
@@ -173,94 +36,12 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate platform folders
+      - name: Generate Android platform folder
         shell: bash
         working-directory: apps/${{ matrix.app }}
-        run: |
-          case "${{ matrix.platform }}" in
-            android) flutter create --platforms=android . ;;
-            ios)     flutter create --platforms=ios . ;;
-          esac
+        run: flutter create --platforms=android .
 
-      - name: Pin Gradle wrapper to 8.x compatible with JDK 17
-        if: matrix.platform == 'android'
-        shell: bash
-        working-directory: apps/${{ matrix.app }}/android
-        run: |
-          gradle_ver=$(grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | sed 's|.*gradle-\([0-9.]*\)-bin.zip.*|\1|')
-          major=${gradle_ver%%.*}
-          if [ "$major" -lt 8 ]; then
-            sed -i 's|gradle-[0-9.]*-bin.zip|gradle-8.7-bin.zip|' gradle/wrapper/gradle-wrapper.properties
-          fi
-          cat gradle/wrapper/gradle-wrapper.properties
-
-      - name: Add Android R8 keep rules for optional plugin classes
-        if: matrix.platform == 'android'
-        shell: bash
-        working-directory: apps/${{ matrix.app }}/android
-        run: |
-          mkdir -p app/src/main/proguard
-          cat > app/src/main/proguard/rules.pro <<'PROGUARD'
-          -keep class io.flutter.plugins.** { *; }
-          -keep class com.google.firebase.** { *; }
-          -dontwarn androidx.annotation.**
-          -dontwarn org.conscrypt.**
-          -dontwarn javax.annotation.**
-          -dontwarn javax.annotation.concurrent.**
-          -dontwarn com.google.errorprone.annotations.**
-          PROGUARD
-          python3 - <<'PY'
-          import pathlib, re
-          for name in ['app/build.gradle.kts', 'app/build.gradle']:
-              p = pathlib.Path(name)
-              if p.exists():
-                  s = p.read_text()
-                  if 'rules.pro' not in s:
-                      if 'getByName("release")' in s:
-                          s = re.sub(
-                              r'(getByName\("release"\)\s*\{)',
-                              r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro")',
-                              s,
-                          )
-                      elif 'release {' in s or 'release{' in s:
-                          s = re.sub(
-                              r'(release\s*\{)',
-                              r'\1\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro"',
-                              s,
-                          )
-                      p.write_text(s)
-                  break
-          PY
-          grep -n "rules.pro" app/build.gradle* || true
-
-      - name: Generate Drift code (client dependency)
-        if: matrix.app == 'client'
-        shell: bash
-        run: |
-          cd packages/database
-          flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
-
-      - name: Resolve dependencies
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        run: flutter pub get
-
-      - name: Build
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          DEFINES="--dart-define=SUPABASE_URL=${SUPABASE_URL} --dart-define=SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
-          case "${{ matrix.platform }}" in
-            android) flutter build apk --release $DEFINES ;;
-            ios)     flutter build ios --release --no-codesign $DEFINES ;;
-          esac
-
-      - name: Pin Gradle and AGP for JDK 17
-        if: matrix.platform == 'android'
+      - name: Pin Gradle wrapper and AGP for JDK 17
         shell: bash
         working-directory: apps/${{ matrix.app }}/android
         run: |
@@ -279,7 +60,6 @@ jobs:
           grep -n "android.tools.build" build.gradle* || true
 
       - name: Add Android R8 keep rules for optional plugin classes
-        if: matrix.platform == 'android'
         shell: bash
         working-directory: apps/${{ matrix.app }}/android
         run: |
@@ -330,87 +110,35 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: flutter pub get
 
-      - name: Build
+      - name: Build release APK
         shell: bash
         working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          case "${{ matrix.platform }}" in
-            android) flutter build apk --release ;;
-            ios)     flutter build ios --release --no-codesign ;;
-          esac
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
+            --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
 
-      - name: Stage artifact
+      - name: Stage APK
         shell: bash
         working-directory: apps/${{ matrix.app }}
         run: |
           mkdir -p "$HOME/dist"
           tag="${GITHUB_REF_NAME}"
-          case "${{ matrix.platform }}" in
-            android)
-              src=build/app/outputs/flutter-apk/app-release.apk
-              if [ ! -f "$src" ]; then
-                echo "APK not found at $src" >&2
-                find build/app/outputs -type f || true
-                exit 1
-              fi
-              cp "$src" "$HOME/dist/professor_${{ matrix.app }}_${tag}_android.apk"
-              ;;
-            ios)
-              app_dir=build/ios/iphoneos/Runner.app
-              if [ ! -d "$app_dir" ]; then
-                echo "Unsigned Runner.app not found at $app_dir" >&2
-                find build/ios -maxdepth 3 -type d || true
-                exit 1
-              fi
-              tar czf "$HOME/dist/professor_${{ matrix.app }}_${tag}_ios.tar.gz" \
-                -C build/ios/iphoneos Runner.app
-              ;;
-          esac
-          ls -lh "$HOME/dist/"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: professor_${{ matrix.app }}_${{ github.ref_name }}_${{ matrix.platform }}
-          path: ~/dist/*
-          if-no-files-found: error
-
-  release:
-    name: Publish GitHub Release
-    needs: [build-desktop, build-mobile]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: List staged assets
-        run: find dist -type f | sort
-
-      - name: Create or update release
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          files=$(find dist -type f | sort)
-          if [ -z "$files" ]; then
-            echo "::error::No release files found" >&2
+          src=build/app/outputs/flutter-apk/app-release.apk
+          if [ ! -f "$src" ]; then
+            echo "APK not found at $src" >&2
+            find build/app/outputs -type f || true
             exit 1
           fi
-          echo "Found $(echo "$files" | wc -l) assets to publish to $tag"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" \
-              --title "$tag" \
-              --generate-notes \
-              --target "$GITHUB_SHA" \
-              --notes "Automated multi-platform build of The Professor (client + super admin)."
-          fi
-          # Upload each asset individually so large files do not time out
-          for f in $files; do
-            echo "Uploading $(basename "$f")"
-            gh release upload "$tag" --clobber "$f"
-          done
+          cp "$src" "$HOME/dist/professor_${{ matrix.app }}_${tag}_android.apk"
+          ls -lh "$HOME/dist/"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor_${{ matrix.app }}_${{ github.ref_name }}_android
+          path: ~/dist/*.apk
+          if-no-files-found: error
