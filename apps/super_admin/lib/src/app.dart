@@ -7,6 +7,7 @@ import 'package:professor_design_system/professor_design_system.dart';
 import 'pages/admins_page.dart';
 import 'pages/audits_page.dart';
 import 'pages/dashboard_page.dart';
+import 'update/update_prompt.dart';
 import 'pages/login_page.dart';
 import 'pages/mfa_page.dart';
 import 'pages/plans_page.dart';
@@ -133,8 +134,13 @@ class _SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: AppLoadingView()),
+    return Scaffold(
+      body: Stack(
+        children: const [
+          Center(child: AppLoadingView()),
+          UpdatePromptWidget(),
+        ],
+      ),
     );
   }
 }

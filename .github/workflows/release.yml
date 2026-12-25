@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.27.4
+  VERSION: ${{ github.ref_name }}
+
+jobs:
+  build:
+    name: ${{ matrix.app }} (${{ matrix.platform }})
+    runs-on: ${{ matrix.runs_on }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: super_admin
+            platform: linux
+            runs_on: ubuntu-latest
+            create_targets: --platforms=linux
+            build_cmd: flutter build linux --release
+            upload_pattern: build/linux/x64/release/**/*.tar.gz
+            upload_name: professor_super_admin_linux
+          - app: super_admin
+            platform: windows
+            runs_on: windows-latest
+            create_targets: --platforms=windows
+            build_cmd: flutter build windows --release
+            upload_pattern: build/windows/x64/runner/Release/**/*.exe
+            upload_name: professor_super_admin_windows
+          - app: super_admin
+            platform: macos
+            runs_on: macos-latest
+            create_targets: --platforms=macos
+            build_cmd: flutter build macos --release
+            upload_pattern: build/macos/Build/Products/Release/*.app
+            upload_name: professor_super_admin_macos
+          - app: super_admin
+            platform: android
+            runs_on: ubuntu-latest
+            create_targets: --platforms=android
+            build_cmd: flutter build apk --release
+            upload_pattern: build/app/outputs/flutter-apk/*.apk
+            upload_name: professor_super_admin_android
+          - app: super_admin
+            platform: ios
+            runs_on: macos-latest
+            create_targets: --platforms=ios
+            build_cmd: flutter build ipa --no-codesign --release
+            upload_pattern: build/ios/ipa/*.ipa
+            upload_name: professor_super_admin_ios
+          - app: client
+            platform: linux
+            runs_on: ubuntu-latest
+            create_targets: --platforms=linux
+            build_cmd: flutter build linux --release
+            upload_pattern: build/linux/x64/release/**/*.tar.gz
+            upload_name: professor_client_linux
+          - app: client
+            platform: windows
+            runs_on: windows-latest
+            create_targets: --platforms=windows
+            build_cmd: flutter build windows --release
+            upload_pattern: build/windows/x64/runner/Release/**/*.exe
+            upload_name: professor_client_windows
+          - app: client
+            platform: macos
+            runs_on: macos-latest
+            create_targets: --platforms=macos
+            build_cmd: flutter build macos --release
+            upload_pattern: build/macos/Build/Products/Release/*.app
+            upload_name: professor_client_macos
+          - app: client
+            platform: android
+            runs_on: ubuntu-latest
+            create_targets: --platforms=android
+            build_cmd: flutter build apk --release
+            upload_pattern: build/app/outputs/flutter-apk/*.apk
+            upload_name: professor_client_android
+          - app: client
+            platform: ios
+            runs_on: macos-latest
+            create_targets: --platforms=ios
+            build_cmd: flutter build ipa --no-codesign --release
+            upload_pattern: build/ios/ipa/*.ipa
+            upload_name: professor_client_ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate platform folders
+        working-directory: apps/${{ matrix.app }}
+        run: flutter create ${{ matrix.create_targets }} .
+
+      - name: Generate Drift code (when matrix.app == client)
+        if: matrix.app == 'client'
+        run: |
+          cd packages/database
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Resolve dependencies
+        working-directory: apps/${{ matrix.app }}
+        run: flutter pub get
+
+      - name: Build
+        working-directory: apps/${{ matrix.app }}
+        run: ${{ matrix.build_cmd }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.upload_name }}_${{ env.VERSION }}
+          path: ${{ matrix.upload_pattern }}
+          if-no-files-found: error
+
+  release:
+    name: Attach to GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: '*_${{ env.VERSION }}'
+          merge-multiple: true
+
+      - name: Publish release assets
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          files=$(find dist -type f | sort)
+          if [ -z "$files" ]; then
+            echo "No release files found" >&2
+            exit 1
+          fi
+          # Create release with the first asset, then upload the rest
+          first=$(echo "$files" | head -1)
+          rest=$(echo "$files" | tail -n +2)
+          gh release create "$tag" \
+            --title "$tag" \
+            --generate-notes \
+            --target "$GITHUB_SHA" \
+            --notes "Automated build of all platforms for The Professor (client + super admin)." \
+            "$first"
+          if [ -n "$rest" ]; then
+            gh release upload "$tag" $rest
+          fi

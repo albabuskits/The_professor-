@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'update/update_prompt.dart';
+
 /// Root widget of the client app. The full GoRouter shell arrives with the
 /// navigation slice; for now this is a Material 3 scaffold shell.
 class ProfessorClientApp extends StatelessWidget {
@@ -23,7 +25,12 @@ class _Home extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Center(
-        child: Text('The Professor — Client (shell pending)'),
+        child: Stack(
+          children: [
+            Text('The Professor — Client (shell pending)'),
+            UpdatePromptWidget(),
+          ],
+        ),
       ),
     );
   }
