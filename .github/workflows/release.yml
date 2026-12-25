@@ -41,6 +41,25 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: flutter create --platforms=android .
 
+      - name: Ensure Android INTERNET permission for release builds
+        shell: bash
+        working-directory: apps/${{ matrix.app }}/android
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'android.permission.INTERNET' not in s:
+              s = s.replace(
+                  '<application',
+                  '<uses-permission android:name="android.permission.INTERNET"/>\n    '
+                  '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n\n    <application',
+                  1,
+              )
+              p.write_text(s)
+          print(p.read_text().split('<application')[0])
+          PY
+
       - name: Pin Gradle wrapper and AGP for JDK 17
         shell: bash
         working-directory: apps/${{ matrix.app }}/android
