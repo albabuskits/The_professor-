@@ -24,7 +24,8 @@ class CsvExporter {
         rows.add(target.columns.map((c) => target.totals[c.key] ?? '').toList());
       }
     }
-    final csv = const ListToCsvConverter().convert(rows);
+    // Normalise to LF (the csv package defaults to CRLF) for deterministic output.
+    final csv = const ListToCsvConverter().convert(rows).replaceAll('\r\n', '\n');
     return bom ? '\uFEFF$csv' : csv;
   }
 

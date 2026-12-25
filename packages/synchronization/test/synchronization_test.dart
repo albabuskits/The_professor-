@@ -29,13 +29,15 @@ class FakeGateway implements SyncGateway {
   }
 }
 
-Map<String, dynamic> applied(Map<String, dynamic> op, {Map<String, dynamic>? result}) => {
+SyncPushItem item(Map<String, dynamic> json) => SyncPushItem.fromJson(json);
+
+SyncPushItem applied(Map<String, dynamic> op, {Map<String, dynamic>? result}) => SyncPushItem.fromJson({
       'idempotency_key': op['idempotency_key'],
       'status': 'applied',
       'result': result ?? {'id': 'server-1'},
       'duplicate': false,
       'error_code': null,
-    };
+    });
 
 void main() {
   group('BackoffPolicy', () {
@@ -72,25 +74,25 @@ void main() {
     test('applies, detects duplicates, conflicts and rejections per operation', () async {
       final gateway = FakeGateway((ops) async => SyncPushResponse(results: [
             applied(ops[0], result: {'id': 'c-1'}),
-            {
+            item({
               'idempotency_key': ops[1]['idempotency_key'],
               'status': 'duplicate',
               'result': {'id': 'c-2'},
               'duplicate': true,
-            },
-            {
+            }),
+            item({
               'idempotency_key': ops[2]['idempotency_key'],
               'status': 'conflict',
               'error_code': 'STALE_WRITE',
               'error_message': 'modified on server',
               'result': {'server_state': {'id': 'p-1', 'name': 'Server Name', 'phone': '777'}},
-            },
-            {
+            }),
+            item({
               'idempotency_key': ops[3]['idempotency_key'],
               'status': 'rejected',
               'error_code': 'VALIDATION_FAILED',
               'error_message': 'name is required',
-            },
+            }),
           ]));
       final engine = SyncEngine(store: store, gateway: gateway, tenantId: 't-1', deviceId: 'd-1', clock: clock);
       final op1 = await engine.enqueue(operationType: SyncOperationType.customerUpsert, payload: {'id': 'c-1', 'name': 'A'});
@@ -136,12 +138,12 @@ void main() {
         call++;
         if (call == 1) {
           return SyncPushResponse(results: [
-            {
+            item({
               'idempotency_key': ops[0]['idempotency_key'],
               'status': 'conflict',
               'error_code': 'STALE_WRITE',
               'result': {'server_state': {'id': 'p-1', 'name': 'Server', 'updated_at': '2026-03-02T00:00:00Z'}},
-            }
+            })
           ]);
         }
         return SyncPushResponse(results: [applied(ops[0])]);

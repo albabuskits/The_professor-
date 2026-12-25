@@ -1,4 +1,3 @@
-import 'package:professor_core/professor_core.dart';
 import 'package:professor_licensing/professor_licensing.dart';
 import 'package:test/test.dart';
 

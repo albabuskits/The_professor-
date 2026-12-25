@@ -10,7 +10,7 @@ part 'models.freezed.dart';
 part 'models.g.dart';
 
 String _asString(Object? v) => v?.toString() ?? '';
-String? _asNullableString(Object? v) => v == null ? null : v.toString();
+String? _asNullableString(Object? v) => v?.toString();
 String _asMoney(Object? v) {
   if (v == null) return '0.0000';
   if (v is num) return v.toStringAsFixed(4);
@@ -21,7 +21,6 @@ int _asInt(Object? v) => v == null ? 0 : (v is int ? v : int.tryParse(v.toString
 int? _asNullableInt(Object? v) => v == null ? null : (v is int ? v : int.tryParse(v.toString()));
 bool _asBool(Object? v) => v == true || v == 'true' || v == 1;
 Map<String, dynamic> _asMap(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
-List<String> _asStringList(Object? v) => v is List ? v.map((e) => e.toString()).toList(growable: false) : const <String>[];
 
 DateTime? _asDate(Object? v) {
   if (v == null) return null;

@@ -38,7 +38,7 @@ class Account {
     required this.code,
     required this.name,
     required this.type,
-    this.nameAr,
+    this.nameAr = '',
     this.systemKey,
     this.isGroup = false,
     this.isActive = true,
@@ -55,12 +55,13 @@ class Account {
 }
 
 class JournalLineDraft {
-  const JournalLineDraft({
+  JournalLineDraft({
     required this.accountId,
-    this.debit = Money.zero,
-    this.credit = Money.zero,
+    Money? debit,
+    Money? credit,
     this.memo,
-  });
+  })  : debit = debit ?? Money.zero,
+        credit = credit ?? Money.zero;
 
   final String accountId;
   final Money debit;
@@ -69,7 +70,7 @@ class JournalLineDraft {
 }
 
 class JournalLine extends JournalLineDraft {
-  const JournalLine({
+  JournalLine({
     required super.accountId,
     super.debit,
     super.credit,

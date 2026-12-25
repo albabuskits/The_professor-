@@ -178,7 +178,7 @@ class SyncPushResponse {
   factory SyncPushResponse.fromJson(Map<String, dynamic> json) {
     final list = json['results'] is List ? json['results'] as List : const [];
     return SyncPushResponse(
-      results: list.whereType<Map>().map((e) => SyncPushItem.fromJson(Map<String, dynamic>.from(e))).toList(growable: false),
+      results: list.whereType<Map<Object?, Object?>>().map((e) => SyncPushItem.fromJson(Map<String, dynamic>.from(e))).toList(growable: false),
       serverTime: json['server_time'] == null ? null : DateTime.tryParse(json['server_time'].toString()),
     );
   }
@@ -208,7 +208,7 @@ class SyncPullPage {
       }
       if (entry.value is List) {
         tables[entry.key] = (entry.value as List)
-            .whereType<Map>()
+            .whereType<Map<Object?, Object?>>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList(growable: false);
       }

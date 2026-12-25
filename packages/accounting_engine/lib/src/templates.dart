@@ -5,7 +5,9 @@ import 'models.dart';
 
 /// A single proposed posting line referencing an account by `system_key`.
 class PostingLine {
-  const PostingLine({required this.accountKey, this.debit = Money.zero, this.credit = Money.zero, this.memo});
+  PostingLine({required this.accountKey, Money? debit, Money? credit, this.memo})
+      : debit = debit ?? Money.zero,
+        credit = credit ?? Money.zero;
 
   final String accountKey;
   final Money debit;

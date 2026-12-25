@@ -47,12 +47,11 @@ class SyncEngine {
     required this.gateway,
     required this.tenantId,
     required this.deviceId,
-    AppClock clock = const SystemClock(),
-    BackoffPolicy backoff = const BackoffPolicy(),
+    this.clock = const SystemClock(),
+    this.backoff = const BackoffPolicy(),
     this.batchSize = 50,
     this.maxBatchSize = 100,
-  })  : clock = clock,
-        backoff = backoff;
+  });
 
   final OutboxStore store;
   final SyncGateway gateway;
@@ -229,8 +228,8 @@ class SyncPuller {
     required this.tenantId,
     required this.deviceId,
     required this.cursorStore,
-    AppClock clock = const SystemClock(),
-  }) : clock = clock;
+    this.clock = const SystemClock(),
+  });
 
   final SyncGateway gateway;
   final String tenantId;

@@ -2,16 +2,17 @@ import 'package:professor_core/professor_core.dart';
 
 /// One editable line on a sales or purchase invoice (offline preview).
 class InvoiceLineInput {
-  const InvoiceLineInput({
+  InvoiceLineInput({
     required this.quantity,
     required this.unitPrice,
     this.description = '',
-    this.discountAmount = Money.zero,
+    Money? discountAmount,
     this.discountPercent,
-    this.taxRate = Rate.zero,
+    Fixed4? taxRate,
     this.taxInclusive = false,
     this.unitCost,
-  });
+  })  : discountAmount = discountAmount ?? Money.zero,
+        taxRate = taxRate ?? Rate.zero;
 
   final String description;
   final Fixed4 quantity;

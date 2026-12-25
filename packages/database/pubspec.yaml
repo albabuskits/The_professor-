@@ -1,0 +1,26 @@
+name: professor_database
+description: Drift (SQLite) offline-first local database, outbox, sync cursor and server mirror for The Professor.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  drift: ^2.24.0
+  drift_flutter: ^0.2.4
+  professor_core:
+    path: ../core
+  professor_synchronization:
+    path: ../synchronization
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  drift_dev: ^2.24.0
+  build_runner: ^2.4.13
+  lints: ^5.0.0
+  sqlite3: ^2.4.6
