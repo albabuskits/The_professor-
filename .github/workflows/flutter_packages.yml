@@ -1,0 +1,74 @@
+name: Flutter packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/database/**'
+      - 'packages/design_system/**'
+      - 'packages/authentication/**'
+      - 'packages/core/**'
+      - 'packages/synchronization/**'
+      - '.github/workflows/flutter_packages.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/database/**'
+      - 'packages/design_system/**'
+      - 'packages/authentication/**'
+      - 'packages/core/**'
+      - 'packages/synchronization/**'
+      - '.github/workflows/flutter_packages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: flutter-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.27.4
+
+jobs:
+  test:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: database
+            codegen: true
+          - package: design_system
+            codegen: false
+          - package: authentication
+            codegen: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Linux SQLite library
+        if: matrix.package == 'database'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Resolve dependencies
+        working-directory: packages/${{ matrix.package }}
+        run: flutter pub get
+
+      - name: Generate code
+        if: matrix.codegen
+        working-directory: packages/${{ matrix.package }}
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze
+        working-directory: packages/${{ matrix.package }}
+        run: flutter analyze
+
+      - name: Test
+        working-directory: packages/${{ matrix.package }}
+        run: flutter test

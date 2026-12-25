@@ -281,8 +281,16 @@ select tests.as_postgres();
 select tests.eq((select status::text from public.tenant_members where id = :'m_invite'), 'invited', 'unknown email stays invited');
 -- The invitee signs up afterwards, then accepts
 select tests.create_user('invitee@sync.test', 'Invited User') as u_invitee \gset
+select tests.login(:'u_cashier', 'aal1', 'cashier@sync.test');
+select tests.eq(jsonb_array_length(public.get_my_invitations())::text, '0', 'non-invited user sees no invitations');
 select tests.login(:'u_invitee', 'aal1', 'invitee@sync.test');
+select public.get_my_invitations() as myinv \gset
+select tests.eq(jsonb_array_length(:'myinv'::jsonb)::text, '1', 'invitee sees one pending invitation');
+select tests.eq((:'myinv'::jsonb -> 0 ->> 'tenant_name'), 'Sync Store', 'invitation carries the business name');
+select tests.eq((:'myinv'::jsonb -> 0 ->> 'role_key'), 'viewer', 'invitation carries the offered role');
+select tests.eq((:'myinv'::jsonb -> 0 ->> 'member_id'), :'m_invite', 'invitation carries the member id to accept');
 select tests.eq((select public.accept_tenant_invitation(:'m_invite'))::text, :'ta', 'invitation accepted');
+select tests.eq(jsonb_array_length(public.get_my_invitations())::text, '0', 'accepted invitation leaves the pending list');
 select tests.eq((select count(*)::text from public.customers), '2', 'invited viewer now reads tenant data');
 select tests.throws(format('insert into public.suppliers (tenant_id, name) values (%L, ''Nope'')', :'ta'), '42501', 'invited viewer cannot write master data');
 select tests.as_postgres();

@@ -204,7 +204,7 @@ class StatGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = (width / minItemWidth).floor().clamp(1, 4);
+        final columns = (width / minItemWidth).floor().clamp(1, 4).toInt();
         final itemWidth = (width - spacing * (columns - 1)) / columns;
         return Wrap(
           spacing: spacing,

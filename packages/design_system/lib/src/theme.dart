@@ -142,7 +142,6 @@ class AppTheme {
       scaffoldBackgroundColor: background,
       textTheme: textTheme,
       visualDensity: VisualDensity.standard,
-      splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: background,
         foregroundColor: scheme.onSurface,
