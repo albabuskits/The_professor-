@@ -51,7 +51,11 @@ jobs:
 
       - name: Install Linux build deps
         if: matrix.platform == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev libstdc++-12-dev
 
       - name: Generate platform folders
         shell: bash
@@ -62,6 +66,19 @@ jobs:
             windows) flutter create --platforms=windows . ;;
             macos)   flutter create --platforms=macos . ;;
           esac
+
+      - name: Patch Windows CMake generator to Visual Studio 17 2022
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        working-directory: apps/${{ matrix.app }}/windows
+        run: |
+          Get-ChildItem -Recurse -Filter CMakeLists.txt | ForEach-Object {
+            (Get-Content $_.FullName) `
+              -replace 'project\(([^)]*)\)', 'project($1 LANGUAGES CXX)' |
+              Set-Content $_.FullName
+          }
+          # Force Ninja-free VS 2022 generator via CMAKE_GENERATOR at configure time is
+          # handled by setting the env var below instead of editing every file.
 
       - name: Generate Drift code (client dependency)
         if: matrix.app == 'client'
@@ -78,6 +95,8 @@ jobs:
       - name: Build
         shell: bash
         working-directory: apps/${{ matrix.app }}
+        env:
+          CMAKE_GENERATOR: Visual Studio 17 2022
         run: |
           case "${{ matrix.platform }}" in
             linux)   flutter build linux --release ;;
@@ -104,11 +123,11 @@ jobs:
               shopt -s nullglob
               apps=(build/macos/Build/Products/Release/*.app)
               if [ ${#apps[@]} -eq 0 ]; then
-                echo "No .app bundle found under build/macos/Build/Products/Release/" >&2
-                ls -R build/macos/Build/Products/ || true
+                echo "No .app bundle produced" >&2
+                find build/macos/Build/Products -maxdepth 2 || true
                 exit 1
               fi
-              tar czf "$dest" -C build/macos/Build/Products/Release "${apps[0]}"
+              tar czf "$dest" -C "$(dirname "${apps[0]}")" "$(basename "${apps[0]}")"
               ;;
           esac
           ls -lh "$HOME/dist/"
@@ -176,6 +195,42 @@ jobs:
           fi
           cat gradle/wrapper/gradle-wrapper.properties
 
+      - name: Add Android R8 keep rules for optional plugin classes
+        if: matrix.platform == 'android'
+        shell: bash
+        working-directory: apps/${{ matrix.app }}/android
+        run: |
+          mkdir -p app/src/main/proguard
+          cat > app/src/main/proguard/rules.pro <<'PROGUARD'
+          # Keep Flutter plugin entry points referenced reflectively.
+          -keep class io.flutter.plugins.** { *; }
+          -keep class com.google.firebase.** { *; }
+          -dontwarn androidx.annotation.**
+          -dontwarn org.conscrypt.**
+          -dontwarn javax.annotation.**
+          PROGUARD
+          # Wire the rule file into the release build type.
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('app/build.gradle.kts')
+          if not p.exists():
+              p = pathlib.Path('app/build.gradle')
+          s = p.read_text()
+          if 'proguard-rules.pro' not in s and 'rules.pro' not in s:
+              s = re.sub(
+                  r'(getByName\("release"\)\s*\{)',
+                  r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro")',
+                  s,
+              )
+              if 'getDefaultProguardFile' not in s:
+                  s = s.replace(
+                      'minifyEnabled',
+                      'proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro")\n            minifyEnabled',
+                  )
+              p.write_text(s)
+          PY
+          grep -n "rules.pro" app/build.gradle* || true
+
       - name: Generate Drift code (client dependency)
         if: matrix.app == 'client'
         shell: bash
@@ -194,7 +249,7 @@ jobs:
         run: |
           case "${{ matrix.platform }}" in
             android) flutter build apk --release ;;
-            ios)     flutter build ipa --no-codesign --release ;;
+            ios)     flutter build ios --release --no-codesign ;;
           esac
 
       - name: Stage artifact
@@ -202,6 +257,7 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: |
           mkdir -p "$HOME/dist"
+          tag="${GITHUB_REF_NAME}"
           case "${{ matrix.platform }}" in
             android)
               src=build/app/outputs/flutter-apk/app-release.apk
@@ -210,17 +266,17 @@ jobs:
                 find build/app/outputs -type f || true
                 exit 1
               fi
-              cp "$src" "$HOME/dist/professor_${{ matrix.app }}_${GITHUB_REF_NAME}_android.apk"
+              cp "$src" "$HOME/dist/professor_${{ matrix.app }}_${tag}_android.apk"
               ;;
             ios)
-              shopt -s nullglob
-              ipas=(build/ios/ipa/*.ipa)
-              if [ ${#ipas[@]} -eq 0 ]; then
-                echo "No IPA produced" >&2
+              app_dir=build/ios/iphoneos/Runner.app
+              if [ ! -d "$app_dir" ]; then
+                echo "Unsigned Runner.app not found at $app_dir" >&2
                 find build/ios -maxdepth 3 -type d || true
                 exit 1
               fi
-              cp "${ipas[0]}" "$HOME/dist/professor_${{ matrix.app }}_${GITHUB_REF_NAME}_ios.ipa"
+              tar czf "$HOME/dist/professor_${{ matrix.app }}_${tag}_ios.tar.gz" \\
+                -C build/ios/iphoneos Runner.app
               ;;
           esac
           ls -lh "$HOME/dist/"
