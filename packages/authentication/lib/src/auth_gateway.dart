@@ -5,11 +5,11 @@ import 'models.dart';
 /// Thin abstraction over Supabase authentication so [AuthService] can be
 /// unit-tested with a fake gateway and so UI code never touches GoTrue types.
 abstract interface class AuthGateway {
-  AuthUser? get currentUser;
+  AppUser? get currentUser;
 
-  Stream<AuthUser?> authStateChanges();
+  Stream<AppUser?> authStateChanges();
 
-  Future<AuthUser> signInWithPassword({required String email, required String password});
+  Future<AppUser> signInWithPassword({required String email, required String password});
 
   Future<AuthSignUpResult> signUp({required String email, required String password, String? fullName});
 
@@ -39,13 +39,13 @@ class SupabaseAuthGateway implements AuthGateway {
   GoTrueClient get _auth => _client.auth;
 
   @override
-  AuthUser? get currentUser {
+  AppUser? get currentUser {
     final user = _auth.currentUser;
     return user == null ? null : _toAuthUser(user);
   }
 
   @override
-  Stream<AuthUser?> authStateChanges() {
+  Stream<AppUser?> authStateChanges() {
     return _auth.onAuthStateChange.map((event) {
       final user = event.session?.user;
       return user == null ? null : _toAuthUser(user);
@@ -53,7 +53,7 @@ class SupabaseAuthGateway implements AuthGateway {
   }
 
   @override
-  Future<AuthUser> signInWithPassword({required String email, required String password}) async {
+  Future<AppUser> signInWithPassword({required String email, required String password}) async {
     final response = await _auth.signInWithPassword(email: email, password: password);
     final user = response.user;
     if (user == null) {
@@ -144,8 +144,8 @@ class SupabaseAuthGateway implements AuthGateway {
     await _auth.mfa.unenroll(factorId);
   }
 
-  AuthUser _toAuthUser(User user) {
-    return AuthUser.fromProfile(
+  AppUser _toAuthUser(User user) {
+    return AppUser.fromProfile(
       id: user.id,
       email: user.email,
       userMetadata: user.userMetadata,

@@ -26,8 +26,8 @@ Map<String, dynamic> _mapOrEmpty(Object? value) {
 }
 
 /// Authenticated user profile, merged from Supabase auth and `public.profiles`.
-class AuthUser {
-  const AuthUser({
+class AppUser {
+  const AppUser({
     required this.id,
     this.email,
     this.fullName = '',
@@ -53,10 +53,10 @@ class AuthUser {
     return mail ?? id;
   }
 
-  factory AuthUser.fromJson(Map<String, dynamic> json) {
+  factory AppUser.fromJson(Map<String, dynamic> json) {
     final metadata = _mapOrEmpty(json['user_metadata']);
     final profile = _mapOrEmpty(json['profile']);
-    return AuthUser(
+    return AppUser(
       id: _str(json['id']),
       email: _strOrNull(json['email']),
       fullName: _str(profile['full_name'] ?? json['full_name'] ?? metadata['full_name']),
@@ -69,14 +69,14 @@ class AuthUser {
     );
   }
 
-  factory AuthUser.fromProfile({
+  factory AppUser.fromProfile({
     required String id,
     String? email,
     Map<String, dynamic>? userMetadata,
     Map<String, dynamic>? profile,
     bool emailConfirmed = false,
   }) {
-    return AuthUser.fromJson({
+    return AppUser.fromJson({
       'id': id,
       'email': email,
       'user_metadata': userMetadata ?? const <String, dynamic>{},
@@ -85,14 +85,14 @@ class AuthUser {
     });
   }
 
-  AuthUser copyWith({
+  AppUser copyWith({
     String? fullName,
     String? phone,
     String? locale,
     String? preferredTheme,
     bool? emailConfirmed,
   }) {
-    return AuthUser(
+    return AppUser(
       id: id,
       email: email,
       fullName: fullName ?? this.fullName,
@@ -119,7 +119,7 @@ class AuthUser {
 class AuthSignUpResult {
   const AuthSignUpResult({this.user, this.requiresEmailConfirmation = false});
 
-  final AuthUser? user;
+  final AppUser? user;
   final bool requiresEmailConfirmation;
 }
 

@@ -13,7 +13,7 @@ class ProfileService {
   static const List<String> supportedLocales = ['ar', 'en'];
   static const List<String> supportedThemes = ['system', 'light', 'dark'];
 
-  Future<AuthUser> loadCurrentUser() async {
+  Future<AppUser> loadCurrentUser() async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AppFailure('SESSION_EXPIRED', 'Please sign in again');
     try {
@@ -22,7 +22,7 @@ class ProfileService {
           .select('id, email, full_name, phone, avatar_url, locale, preferred_theme')
           .eq('id', user.id)
           .maybeSingle();
-      return AuthUser.fromProfile(
+      return AppUser.fromProfile(
         id: user.id,
         email: user.email,
         userMetadata: user.userMetadata,
@@ -36,7 +36,7 @@ class ProfileService {
     }
   }
 
-  Future<AuthUser> updateProfile({
+  Future<AppUser> updateProfile({
     String? fullName,
     String? phone,
     String? locale,

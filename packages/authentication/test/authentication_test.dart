@@ -5,14 +5,14 @@ import 'package:professor_authentication/professor_authentication.dart';
 import 'package:professor_core/professor_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const AuthUser _user = AuthUser(
+const AppUser _user = AppUser(
   id: 'user-1',
   email: 'owner@example.com',
   fullName: 'Owner',
 );
 
 class FakeAuthGateway implements AuthGateway {
-  AuthUser? user;
+  AppUser? user;
   MfaAssurance assurance = const MfaAssurance(currentLevel: 'aal1', nextLevel: 'aal1');
   List<MfaFactor> factors = const [];
   Object? signInError;
@@ -34,13 +34,13 @@ class FakeAuthGateway implements AuthGateway {
   String? lastSignedUpEmail;
 
   @override
-  AuthUser? get currentUser => user;
+  AppUser? get currentUser => user;
 
   @override
-  Stream<AuthUser?> authStateChanges() => const Stream.empty();
+  Stream<AppUser?> authStateChanges() => const Stream.empty();
 
   @override
-  Future<AuthUser> signInWithPassword({required String email, required String password}) async {
+  Future<AppUser> signInWithPassword({required String email, required String password}) async {
     signInCalls++;
     signedInEmails.add(email);
     if (signInError != null) throw signInError!;
@@ -53,7 +53,7 @@ class FakeAuthGateway implements AuthGateway {
     lastSignedUpEmail = email;
     if (signUpError != null) throw signUpError!;
     return AuthSignUpResult(
-      user: AuthUser(id: 'new-user', email: email, fullName: fullName ?? ''),
+      user: AppUser(id: 'new-user', email: email, fullName: fullName ?? ''),
       requiresEmailConfirmation: requiresEmailConfirmation,
     );
   }
@@ -304,8 +304,8 @@ void main() {
   });
 
   group('Models', () {
-    test('AuthUser merges profile and metadata', () {
-      final user = AuthUser.fromProfile(
+    test('AppUser merges profile and metadata', () {
+      final user = AppUser.fromProfile(
         id: 'u1',
         email: 'a@b.co',
         userMetadata: const {'full_name': 'Meta Name'},
@@ -318,9 +318,9 @@ void main() {
       expect(user.locale, 'en');
       expect(user.preferredTheme, 'dark');
       expect(user.emailConfirmed, isTrue);
-      expect(AuthUser.fromProfile(id: 'u2', email: 'john@doe.io').displayName, 'john');
+      expect(AppUser.fromProfile(id: 'u2', email: 'john@doe.io').displayName, 'john');
       expect(user.copyWith(fullName: 'New').fullName, 'New');
-      expect(AuthUser.fromJson(user.toJson()).toJson(), user.toJson());
+      expect(AppUser.fromJson(user.toJson()).toJson(), user.toJson());
     });
 
     test('TenantMembership parses embedded rows and invitations', () {

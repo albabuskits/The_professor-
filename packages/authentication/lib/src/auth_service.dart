@@ -28,9 +28,9 @@ class AuthService {
   static const String selectedTenantKey = 'tenant.selected';
   static const String tenantCacheKey = 'tenant.memberships';
 
-  AuthUser? get currentUser => _gateway.currentUser;
+  AppUser? get currentUser => _gateway.currentUser;
 
-  Stream<AuthUser?> authStateChanges() => _gateway.authStateChanges();
+  Stream<AppUser?> authStateChanges() => _gateway.authStateChanges();
 
   Future<String?> rememberedEmail() => _store.read(lastEmailKey);
 
@@ -40,7 +40,7 @@ class AuthService {
 
   Future<void> clearSelectedTenant() => _store.delete(selectedTenantKey);
 
-  Future<AuthUser> signIn({required String email, required String password}) async {
+  Future<AppUser> signIn({required String email, required String password}) async {
     final normalized = _validateEmail(email);
     if (password.isEmpty) {
       throw const AppFailure('VALIDATION_FAILED', 'Password is required');

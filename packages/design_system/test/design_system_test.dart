@@ -30,7 +30,7 @@ void main() {
       expect(dark.useMaterial3, isTrue);
       expect(light.brightness, Brightness.light);
       expect(dark.brightness, Brightness.dark);
-      expect(light.fontFamily, AppTheme.fontFamily);
+      expect(light.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
       expect(light.scaffoldBackgroundColor, AppColors.lightBackground);
       expect(dark.scaffoldBackgroundColor, AppColors.darkBackground);
       expect(light.textTheme.titleLarge?.fontWeight, FontWeight.w700);
@@ -132,7 +132,7 @@ void main() {
     testWidgets('MoneyText formats exact amounts with currency', (tester) async {
       await tester.pumpWidget(wrap(const MoneyText('1234.5', currency: Currency.usd)));
       expect(find.text('\$ 1,234.50'), findsOneWidget);
-      await tester.pumpWidget(wrap(const MoneyText('1234.5', currency: Currency.yen), locale: const Locale('ar')));
+      await tester.pumpWidget(wrap(const MoneyText('1234.5', currency: Currency.yer), locale: const Locale('ar')));
       expect(find.text('1,235 ﷼'), findsOneWidget);
     });
 

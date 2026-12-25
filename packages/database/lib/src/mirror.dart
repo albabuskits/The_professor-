@@ -4,7 +4,7 @@ import 'package:professor_synchronization/professor_synchronization.dart';
 import 'app_database.dart';
 
 String _s(Object? v) => v?.toString() ?? '';
-String? _ns(Object? v) => v == null ? null : v.toString();
+String? _ns(Object? v) => v?.toString();
 String _money(Object? v) {
   if (v == null) return '0.0000';
   if (v is num) return v.toStringAsFixed(4);

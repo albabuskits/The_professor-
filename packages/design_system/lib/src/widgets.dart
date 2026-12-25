@@ -792,7 +792,7 @@ class MoneyText extends StatelessWidget {
   const MoneyText(
     this.amount, {
     super.key,
-    this.currency = Currency.yen,
+    this.currency = Currency.yer,
     this.arabic,
     this.style,
     this.showSymbol = true,
