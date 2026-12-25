@@ -1,0 +1,17 @@
+name: professor_reporting
+description: CSV, Excel and PDF report builders for The Professor.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  csv: ^6.0.0
+  excel: ^4.0.6
+  pdf: ^3.11.1
+  intl: ^0.19.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.8

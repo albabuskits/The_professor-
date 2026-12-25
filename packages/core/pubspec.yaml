@@ -1,0 +1,11 @@
+name: professor_core
+description: Fixed-point money/quantity primitives, Result, IDs and clock for The Professor.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.8

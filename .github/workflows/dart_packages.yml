@@ -1,0 +1,59 @@
+name: Dart packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/core/**'
+      - 'packages/accounting_engine/**'
+      - 'packages/licensing/**'
+      - 'packages/synchronization/**'
+      - 'packages/reporting/**'
+      - 'packages/shared_models/**'
+      - '.github/workflows/dart_packages.yml'
+  pull_request:
+    paths:
+      - 'packages/core/**'
+      - 'packages/accounting_engine/**'
+      - 'packages/licensing/**'
+      - 'packages/synchronization/**'
+      - 'packages/reporting/**'
+      - 'packages/shared_models/**'
+      - '.github/workflows/dart_packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - core
+          - accounting_engine
+          - licensing
+          - synchronization
+          - reporting
+          - shared_models
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.6.2'
+      - name: Install dependencies
+        run: dart pub get
+      - name: Generate code (Freezed / JSON)
+        if: matrix.package == 'shared_models'
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Analyze
+        run: dart analyze
+      - name: Test
+        run: dart test
