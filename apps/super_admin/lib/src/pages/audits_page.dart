@@ -258,7 +258,7 @@ class _AuditCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final entry in changed.take(6).entries)
+                  for (final entry in changed.entries.take(6))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 3),
                       child: Text(

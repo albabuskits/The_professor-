@@ -332,7 +332,7 @@ class _PlanEditorState extends State<_PlanEditor> {
   late bool _isSelfService;
   late Map<String, bool> _features;
   String? _error;
-  bool _saving = false;
+  final bool _saving = false;
 
   static const List<String> _currencies = ['USD', 'YER', 'SAR'];
   static const List<String> _featureKeys = ['pos', 'purchases', 'inventory', 'reports', 'multi_branch', 'api'];

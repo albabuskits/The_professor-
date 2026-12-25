@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:professor_authentication/professor_authentication.dart';
 import 'package:professor_core/professor_core.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:professor_super_admin/src/admin_gateway.dart';
+import 'package:professor_super_admin/src/admin_service.dart';
 
 const AppUser testUser = AppUser(
   id: 'admin-user',

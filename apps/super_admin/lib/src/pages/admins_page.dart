@@ -5,7 +5,6 @@ import 'package:professor_design_system/professor_design_system.dart';
 import '../admin_service.dart';
 import '../providers.dart';
 import '../utils.dart';
-import 'dialogs.dart';
 
 class AdminsPage extends ConsumerWidget {
   const AdminsPage({super.key});

@@ -100,7 +100,7 @@ class _DashboardBody extends StatelessWidget {
               value: '${asInt(stats['expiring_soon'])}',
               icon: Icons.timer_rounded,
               accent: AppColors.warning,
-              subtitle: context.t('admin.expired_licenses') + ': ${asInt(stats['expired_subscriptions'])}',
+              subtitle: '${context.t('admin.expired_licenses')}: ${asInt(stats['expired_subscriptions'])}',
             ),
             StatCard(
               title: context.t('admin.total_users'),

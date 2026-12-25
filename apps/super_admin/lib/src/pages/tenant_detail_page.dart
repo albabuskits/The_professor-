@@ -488,7 +488,7 @@ class _OverviewCard extends StatelessWidget {
           InfoRow(label: context.t('admin.created'), value: fmtDateTime(tenant['created_at']), icon: Icons.event_rounded),
           InfoRow(label: context.t('settings.access_mode'), value: accessLabel, icon: Icons.lock_open_rounded),
           if (effectiveStatus != null)
-            InfoRow(label: context.t('settings.license_status'), value: effectiveStatus, icon: Icons.verified_rounded),
+            InfoRow(label: context.t('settings.license_status'), value: effectiveStatus!, icon: Icons.verified_rounded),
           if (tenant['suspension_reason'] != null)
             InfoRow(
               label: context.t('admin.reason'),
