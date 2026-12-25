@@ -262,7 +262,7 @@ class _AuditCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 3),
                       child: Text(
-                        '${entry.key}: ${_display(entry.value.$1)} → ${_display(entry.value.$2)}',
+                        '${entry.key}: ${_display(entry.value.a)} → ${_display(entry.value.b)}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
