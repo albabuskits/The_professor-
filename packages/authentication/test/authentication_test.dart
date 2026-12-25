@@ -250,6 +250,7 @@ void main() {
 
       gateway.verifyError = null;
       gateway.upgradeOnVerify = false;
+      gateway.assurance = const MfaAssurance(currentLevel: 'aal1', nextLevel: 'aal1');
       await expectLater(
         auth.verifyTotp(factorId: 'factor-1', code: '111111'),
         throwsA(isA<AppFailure>().having((f) => f.code, 'code', 'MFA_INVALID')),

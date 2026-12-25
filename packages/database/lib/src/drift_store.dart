@@ -113,7 +113,7 @@ class DriftPullCursorStore implements PullCursorStore {
     final row = await (db.select(db.syncStates)
           ..where((t) => t.tenantId.equals(tenantId) & t.deviceId.equals(deviceId)))
         .getSingleOrNull();
-    return row?.lastCursor;
+    return row?.lastCursor.toUtc();
   }
 
   @override
