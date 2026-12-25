@@ -140,11 +140,11 @@ class AuthService {
     return assurance;
   }
 
-  Future<void> removeFactor(String factorId) {
+  Future<void> removeFactor(String factorId) async {
     if (factorId.trim().isEmpty) {
       throw const AppFailure('VALIDATION_FAILED', 'Missing authenticator reference');
     }
-    return _guard(() => _gateway.unenrollFactor(factorId.trim()));
+    await _guard(() => _gateway.unenrollFactor(factorId.trim()));
   }
 
   // ---------------------------------------------------------------------------

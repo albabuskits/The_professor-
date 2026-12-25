@@ -587,7 +587,7 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final normalized = status.toLowerCase();
-    final key = '${labelKeyPrefix ?? 'common'}.status.$normalized';
+    final key = '${labelKeyPrefix ?? 'common.status'}.$normalized';
     final translated = l10n.t(key);
     final resolved = label ?? (translated == key ? status : translated);
     final color = colorFor(normalized);
