@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-import 'version.dart';
 
 /// A downloadable release asset.
 class ReleaseAsset {
