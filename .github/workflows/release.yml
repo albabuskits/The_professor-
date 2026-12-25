@@ -27,7 +27,7 @@ jobs:
             runs_on: ubuntu-latest
           - app: super_admin
             platform: windows
-            runs_on: windows-latest
+            runs_on: windows-2022
           - app: super_admin
             platform: macos
             runs_on: macos-latest
@@ -36,7 +36,7 @@ jobs:
             runs_on: ubuntu-latest
           - app: client
             platform: windows
-            runs_on: windows-latest
+            runs_on: windows-2022
           - app: client
             platform: macos
             runs_on: macos-latest
@@ -65,7 +65,11 @@ jobs:
         run: |
           case "${{ matrix.platform }}" in
             linux)   flutter create --platforms=linux . ;;
-            windows) flutter create --platforms=windows . ;;
+            windows)
+              flutter create --platforms=windows .
+              # Flutter 3.27 hardcodes the VS 2019 generator; use VS 2022 on the runner
+              sed -i 's/Visual Studio 16 2019/Visual Studio 17 2022/' windows/CMakeLists.txt
+              ;;
             macos)   flutter create --platforms=macos . ;;
           esac
 
@@ -91,9 +95,7 @@ jobs:
               export CXXFLAGS="-Wno-deprecated-literal-operator"
               flutter build linux --release
               ;;
-            windows)
-              flutter build windows --release --cmake-args="-G" --cmake-args="Visual Studio 17 2022"
-              ;;
+            windows) flutter build windows --release ;;
             macos)   flutter build macos --release ;;
           esac
 
