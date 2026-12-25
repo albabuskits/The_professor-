@@ -51,11 +51,13 @@ jobs:
 
       - name: Install Linux build deps
         if: matrix.platform == 'linux'
+        shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             clang cmake ninja-build pkg-config \
-            libgtk-3-dev libstdc++-12-dev
+            libgtk-3-dev libstdc++-12-dev \
+            libsecret-1-dev
 
       - name: Generate platform folders
         shell: bash
@@ -67,19 +69,6 @@ jobs:
             macos)   flutter create --platforms=macos . ;;
           esac
 
-      - name: Patch Windows CMake generator to Visual Studio 17 2022
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        working-directory: apps/${{ matrix.app }}/windows
-        run: |
-          Get-ChildItem -Recurse -Filter CMakeLists.txt | ForEach-Object {
-            (Get-Content $_.FullName) `
-              -replace 'project\(([^)]*)\)', 'project($1 LANGUAGES CXX)' |
-              Set-Content $_.FullName
-          }
-          # Force Ninja-free VS 2022 generator via CMAKE_GENERATOR at configure time is
-          # handled by setting the env var below instead of editing every file.
-
       - name: Generate Drift code (client dependency)
         if: matrix.app == 'client'
         shell: bash
@@ -89,14 +78,13 @@ jobs:
           dart run build_runner build --delete-conflicting-outputs
 
       - name: Resolve dependencies
+        shell: bash
         working-directory: apps/${{ matrix.app }}
         run: flutter pub get
 
       - name: Build
         shell: bash
         working-directory: apps/${{ matrix.app }}
-        env:
-          CMAKE_GENERATOR: Visual Studio 17 2022
         run: |
           case "${{ matrix.platform }}" in
             linux)   flutter build linux --release ;;
@@ -205,29 +193,49 @@ jobs:
           # Keep Flutter plugin entry points referenced reflectively.
           -keep class io.flutter.plugins.** { *; }
           -keep class com.google.firebase.** { *; }
+          # Suppress warnings for optional annotation classes pulled in by
+          # Tink / Supabase crypto that are not shipped at runtime.
           -dontwarn androidx.annotation.**
           -dontwarn org.conscrypt.**
           -dontwarn javax.annotation.**
+          -dontwarn javax.annotation.concurrent.**
+          -dontwarn com.google.errorprone.annotations.**
+          -dontwarn com.google.crypto.tink.**
           PROGUARD
+
           # Wire the rule file into the release build type.
+          # Flutter generates either build.gradle or build.gradle.kts depending
+          # on version. We handle both formats.
           python3 - <<'PY'
           import pathlib, re
-          p = pathlib.Path('app/build.gradle.kts')
-          if not p.exists():
-              p = pathlib.Path('app/build.gradle')
-          s = p.read_text()
-          if 'proguard-rules.pro' not in s and 'rules.pro' not in s:
+
+          def patch_gradle(p):
+              s = p.read_text()
+              marker = 'src/main/proguard/rules.pro'
+              if marker in s:
+                  return  # already patched
+              # For build.gradle.kts (Kotlin DSL)
               s = re.sub(
                   r'(getByName\("release"\)\s*\{)',
-                  r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro")',
+                  r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "' + marker + '")',
                   s,
               )
-              if 'getDefaultProguardFile' not in s:
-                  s = s.replace(
-                      'minifyEnabled',
-                      'proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro")\n            minifyEnabled',
-                  )
+              # For build.gradle (Groovy DSL)
+              s = re.sub(
+                  r'(release\s*\{)',
+                  r'\1\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "' + marker + '"',
+                  s,
+              )
               p.write_text(s)
+
+          kts = pathlib.Path('app/build.gradle.kts')
+          groovy = pathlib.Path('app/build.gradle')
+          if kts.exists():
+              patch_gradle(kts)
+          elif groovy.exists():
+              patch_gradle(groovy)
+          else:
+              print("WARNING: no build.gradle found")
           PY
           grep -n "rules.pro" app/build.gradle* || true
 
@@ -240,6 +248,7 @@ jobs:
           dart run build_runner build --delete-conflicting-outputs
 
       - name: Resolve dependencies
+        shell: bash
         working-directory: apps/${{ matrix.app }}
         run: flutter pub get
 
@@ -275,7 +284,7 @@ jobs:
                 find build/ios -maxdepth 3 -type d || true
                 exit 1
               fi
-              tar czf "$HOME/dist/professor_${{ matrix.app }}_${tag}_ios.tar.gz" \\
+              tar czf "$HOME/dist/professor_${{ matrix.app }}_${tag}_ios.tar.gz" \
                 -C build/ios/iphoneos Runner.app
               ;;
           esac
@@ -321,6 +330,7 @@ jobs:
             --target "$GITHUB_SHA" \
             --notes "Automated multi-platform build of The Professor (client + super admin)." \
             $files || {
-              echo "Release already exists — replacing assets…"
+              echo "Release already exists -- replacing assets..."
               gh release upload "$tag" $files --clobber
             }
+
