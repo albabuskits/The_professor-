@@ -85,9 +85,14 @@ jobs:
       - name: Build
         shell: bash
         working-directory: apps/${{ matrix.app }}
+        env:
+          CMAKE_GENERATOR: ${{ matrix.platform == 'windows' && 'Visual Studio 17 2022' || '' }}
         run: |
           case "${{ matrix.platform }}" in
-            linux)   flutter build linux --release ;;
+            linux)
+              export CXXFLAGS="-Wno-deprecated-literal-operator"
+              flutter build linux --release
+              ;;
             windows) flutter build windows --release ;;
             macos)   flutter build macos --release ;;
           esac
@@ -190,52 +195,35 @@ jobs:
         run: |
           mkdir -p app/src/main/proguard
           cat > app/src/main/proguard/rules.pro <<'PROGUARD'
-          # Keep Flutter plugin entry points referenced reflectively.
           -keep class io.flutter.plugins.** { *; }
           -keep class com.google.firebase.** { *; }
-          # Suppress warnings for optional annotation classes pulled in by
-          # Tink / Supabase crypto that are not shipped at runtime.
           -dontwarn androidx.annotation.**
           -dontwarn org.conscrypt.**
           -dontwarn javax.annotation.**
           -dontwarn javax.annotation.concurrent.**
           -dontwarn com.google.errorprone.annotations.**
-          -dontwarn com.google.crypto.tink.**
           PROGUARD
-
-          # Wire the rule file into the release build type.
-          # Flutter generates either build.gradle or build.gradle.kts depending
-          # on version. We handle both formats.
           python3 - <<'PY'
           import pathlib, re
-
-          def patch_gradle(p):
-              s = p.read_text()
-              marker = 'src/main/proguard/rules.pro'
-              if marker in s:
-                  return  # already patched
-              # For build.gradle.kts (Kotlin DSL)
-              s = re.sub(
-                  r'(getByName\("release"\)\s*\{)',
-                  r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "' + marker + '")',
-                  s,
-              )
-              # For build.gradle (Groovy DSL)
-              s = re.sub(
-                  r'(release\s*\{)',
-                  r'\1\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "' + marker + '"',
-                  s,
-              )
-              p.write_text(s)
-
-          kts = pathlib.Path('app/build.gradle.kts')
-          groovy = pathlib.Path('app/build.gradle')
-          if kts.exists():
-              patch_gradle(kts)
-          elif groovy.exists():
-              patch_gradle(groovy)
-          else:
-              print("WARNING: no build.gradle found")
+          for name in ['app/build.gradle.kts', 'app/build.gradle']:
+              p = pathlib.Path(name)
+              if p.exists():
+                  s = p.read_text()
+                  if 'rules.pro' not in s:
+                      if 'getByName("release")' in s:
+                          s = re.sub(
+                              r'(getByName\("release"\)\s*\{)',
+                              r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro")',
+                              s,
+                          )
+                      elif 'release {' in s or 'release{' in s:
+                          s = re.sub(
+                              r'(release\s*\{)',
+                              r'\1\n            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "src/main/proguard/rules.pro"',
+                              s,
+                          )
+                      p.write_text(s)
+                  break
           PY
           grep -n "rules.pro" app/build.gradle* || true
 
@@ -333,4 +321,3 @@ jobs:
               echo "Release already exists -- replacing assets..."
               gh release upload "$tag" $files --clobber
             }
-
