@@ -41,6 +41,82 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: flutter create --platforms=android .
 
+      - name: Configure stable release signing
+        shell: bash
+        working-directory: apps/${{ matrix.app }}/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing repository secret: ANDROID_KEYSTORE_BASE64"; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/signing/upload-keystore.jks"
+          test -s "$GITHUB_WORKSPACE/signing/upload-keystore.jks"
+          python3 - <<'PY'
+          import pathlib, re
+
+          kotlin_block = '''
+              signingConfigs {
+                  create("release") {
+                      keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                      storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "")
+                      storePassword = System.getenv("ANDROID_STORE_PASSWORD")
+                  }
+              }
+          '''
+
+          groovy_block = '''
+              signingConfigs {
+                  release {
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_STORE_PASSWORD")
+                  }
+              }
+          '''
+
+          def patch(path, block, kotlin):
+              s = path.read_text()
+              if 'signingConfigs' not in s:
+                  s, n = re.subn(r'(android\s*\{)', lambda m: m.group(1) + block, s, count=1)
+                  if n != 1:
+                      raise SystemExit('could not locate android block in ' + str(path))
+              if kotlin:
+                  s2 = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
+                              'signingConfig = signingConfigs.getByName("release")', s)
+              else:
+                  s2 = re.sub(r'signingConfig\s*=?\s*signingConfigs\.debug',
+                              'signingConfig = signingConfigs.release', s)
+                  if s2 == s:
+                      s2 = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
+                                  'signingConfig = signingConfigs.release', s)
+              if 'signingConfigs.release' not in s2 and 'getByName("release")' not in s2:
+                  if kotlin:
+                      s2, n = re.subn(r'(release\s*\{)',
+                                      r'\1\n            signingConfig = signingConfigs.getByName("release")',
+                                      s2, count=1)
+                  else:
+                      s2, n = re.subn(r'(release\s*\{)',
+                                      r'\1\n            signingConfig signingConfigs.release',
+                                      s2, count=1)
+                  if n != 1:
+                      raise SystemExit('could not locate release buildType in ' + str(path))
+              path.write_text(s2)
+              print('patched', path)
+
+          kt = pathlib.Path('app/build.gradle.kts')
+          gr = pathlib.Path('app/build.gradle')
+          if kt.exists():
+              patch(kt, kotlin_block, True)
+          elif gr.exists():
+              patch(gr, groovy_block, False)
+          else:
+              raise SystemExit('no app build.gradle found')
+          PY
+          grep -n "signingConfig" app/build.gradle* || true
+
       - name: Ensure Android INTERNET permission for release builds
         shell: bash
         working-directory: apps/${{ matrix.app }}/android
@@ -129,14 +205,37 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: flutter pub get
 
+      - name: Resolve app version
+        id: version
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            version_name="${GITHUB_REF_NAME#v}"
+          else
+            version_name=$(sed -nE 's/^version:[[:space:]]*([^+]+).*/\1/p' pubspec.yaml | head -1)
+          fi
+          test -n "$version_name" || { echo "Could not determine version name"; exit 1; }
+          echo "name=${version_name}" >> "$GITHUB_OUTPUT"
+          echo "code=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Building version ${version_name} (${GITHUB_RUN_NUMBER})"
+
       - name: Build release APK
         shell: bash
         working-directory: apps/${{ matrix.app }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/signing/upload-keystore.jks
         run: |
           flutter build apk --release \
+            --build-name="${{ steps.version.outputs.name }}" \
+            --build-number="${{ steps.version.outputs.code }}" \
+            --dart-define=APP_VERSION="${{ steps.version.outputs.name }}" \
             --dart-define=SUPABASE_URL="${SUPABASE_URL}" \
             --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY}"
 
