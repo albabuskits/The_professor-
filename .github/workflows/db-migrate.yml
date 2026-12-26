@@ -34,5 +34,5 @@ jobs:
 
       - name: Push migrations
         run: |
-          printf 'y\n' | supabase db push
+          printf 'y\n' | supabase db push --remote
           supabase migration list --remote || true
