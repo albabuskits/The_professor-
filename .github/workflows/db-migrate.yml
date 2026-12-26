@@ -31,9 +31,8 @@ jobs:
         run: |
           supabase init --force >/dev/null 2>&1 || true
           supabase link --project-ref "$PROJECT_REF"
-          supabase migration list
 
       - name: Push migrations
         run: |
           printf 'y\n' | supabase db push
-          supabase migration list
+          supabase migration list --remote || true
