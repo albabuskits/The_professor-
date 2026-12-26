@@ -68,7 +68,7 @@ jobs:
 
           groovy_block = '''
               signingConfigs {
-                  release {
+                  create("release") {
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                       storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
@@ -88,10 +88,10 @@ jobs:
                               'signingConfig = signingConfigs.getByName("release")', s)
               else:
                   s2 = re.sub(r'signingConfig\s*=?\s*signingConfigs\.debug',
-                              'signingConfig = signingConfigs.release', s)
+                              'signingConfig = signingConfigs.getByName("release")', s)
                   if s2 == s:
                       s2 = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
-                                  'signingConfig = signingConfigs.release', s)
+                                  'signingConfig = signingConfigs.getByName("release")', s)
               if 'signingConfigs.release' not in s2 and 'getByName("release")' not in s2:
                   if kotlin:
                       s2, n = re.subn(r'(release\s*\{)',
