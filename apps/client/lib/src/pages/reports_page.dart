@@ -174,10 +174,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                       DropdownMenuItem(value: 'supplier', child: Text(context.t('party.suppliers'))),
                     ],
                     onChanged: (value) {
-                      if (value != null) setState(() {
-                        _partyType = value;
-                        _partyId = null;
-                      });
+                      if (value != null) {
+                        setState(() {
+                          _partyType = value;
+                          _partyId = null;
+                        });
+                      }
                     },
                   ),
                 ),
