@@ -20,7 +20,7 @@ class SyncController {
   final Duration interval;
   Timer? _timer;
 
-  Future<void> pushPending() => engine.pushPending();
+  Future<SyncRunReport> pushPending() => engine.pushPending();
 
   /// Pulls the next incremental page and mirrors it into the local database.
   Future<int> pullOnce() async {
