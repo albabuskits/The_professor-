@@ -1,0 +1,39 @@
+name: Apply DB migrations
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: apply-db-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: kcdayiwfkwvwnwvpjnub
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing repository secret: SUPABASE_ACCESS_TOKEN"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "Missing repository secret: SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link Supabase project
+        run: |
+          supabase init --force >/dev/null 2>&1 || true
+          supabase link --project-ref "$PROJECT_REF"
+          supabase migration list
+
+      - name: Push migrations
+        run: |
+          printf 'y\n' | supabase db push
+          supabase migration list
