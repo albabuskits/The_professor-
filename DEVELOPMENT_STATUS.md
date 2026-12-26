@@ -1,6 +1,6 @@
 # Development status
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 ## Current phase
 
@@ -62,18 +62,32 @@ _Last updated: 2026-12-25_
 - CI: `flutter analyze` and `flutter test` green
   (`Flutter apps` workflow, `super_admin` matrix entries).
 
-### Client app (`apps/client`) — in progress
-- Slice implemented: build-time Supabase config gate, Supabase client/auth
-  providers, Drift database + outbox + pull cursor providers, `SupabaseSyncGateway`
-  for `sync_push`/`sync_pull`, `SyncEngine`/`SyncPuller` wiring, `SyncController`
-  (push loop + incremental pull with mirror apply), and unit tests for the sync
-  engine and puller. Full navigation, accounting UI, reporting and offline
-  features are still outstanding.
+### Client app (`apps/client`) — implemented (CI-verified)
+- Build-time Supabase config gate, Supabase client/auth providers, Drift
+  database + outbox + pull cursor providers, `SupabaseSyncGateway` for
+  `sync_push`/`sync_pull`, `SyncEngine`/`SyncPuller` wiring,
+  `SyncController` (push loop + incremental pull with mirror apply).
+- Full bilingual (AR/EN) + light/dark Material 3 app (mobile bottom nav and
+  desktop sidebar): premium auth (login, register, password reset),
+  tenant chooser / onboarding / pending invitations, dashboard, POS with cart
+  and checkout, sales invoices (create, confirm, void, payment, search,
+  filters, CSV clipboard export), purchases, customers/suppliers with
+  statement dialog, inventory (products, warehouses, stock levels, movements,
+  adjustments), finance (chart of accounts, expenses, account transfers),
+  accounting (journal entries, posting, reversal, chart of accounts,
+  accounting periods close/reopen), reports (trial balance, P&L, balance
+  sheet, general ledger, party statement), team (members, roles, invites,
+  suspend/activate), offline sync center (outbox, retry/resolve conflicts,
+  discard, full refresh), settings (business profile, language/theme,
+  subscription/licence, account switch/sign-out) and in-app update prompt.
+- All mutations queue through the offline outbox with idempotency keys;
+  permission-aware actions and licence read-only/blocked banners.
+- CI: `flutter analyze` and `flutter test` green
+  (`Flutter apps` workflow, `client` matrix).
 
 ## In progress
 
-- Client app navigation and feature slices (dashboard, sales/POS, inventory,
-  purchases, finance, accounting, reports, settings, sync center).
+- Iterative polish of the client app based on device feedback.
 
 ## Outstanding
 
@@ -81,8 +95,8 @@ _Last updated: 2026-12-25_
   applying migrations, Edge Function deployment, first platform admin bootstrap,
   auth/MFA settings, release signing credentials, optional Google Drive
   encrypted backup.
-- Client app: UI pages, repository layer for PostgREST CRUD + RPCs, export
-  (CSV/Excel/PDF), notifications, tenant onboarding/invitation flows.
+- Client app follow-ups: PDF/Excel export, OS push notifications beyond
+  in-app banners, deeper device-level offline field testing.
 
 ## Tests
 
@@ -92,7 +106,8 @@ _Last updated: 2026-12-25_
 | Dart / Flutter package tests | PASS | "Dart packages" / "Flutter packages" workflows |
 | Super Admin app analyze/test | PASS | "Flutter apps" workflow (`super_admin` matrix) |
 | Client sync slice tests | PASS | "Flutter apps" workflow (`client` matrix) |
-| Release builds (2 apps × 5 platforms) | PASS | "Release" workflow run 51821443691 (2026-12-25) |
+| Release APKs (Android) | PASS | "Android Build" workflow (2 apps, manual dispatch) |
+| Client app analyze/test | PASS | "Flutter apps" workflow (`client` matrix, 2026-12-26) |
 
 ## Latest build
 
@@ -100,8 +115,12 @@ _Last updated: 2026-12-25_
 - Dart packages workflow: green.
 - Flutter packages workflow: green (design_system, authentication, database).
 - Flutter apps workflow: super_admin and client analyze/test green
-  (`SyncController` constructor fixed after the first client CI pass).
-- Release workflow (run 51821443691): 10-platform build success (2 apps × 5 platforms) with v0.1.0 tag, Publish job skipped (missing signing credentials).
+  (run `51939355734`, 2026-12-26).
+- Android release workflow (`.github/workflows/release.yml`, Android-only, no
+  auto-publishing): builds both release APKs with the INTERNET permission
+  injected into the generated manifest; artifacts are uploaded manually to
+  GitHub release `v0.1.0` (`professor_client_v0.1.0_android.apk`,
+  `professor_super_admin_v0.1.0_android.apk`).
 
 ## How to run
 
