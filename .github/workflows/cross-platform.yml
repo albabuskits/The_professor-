@@ -1,0 +1,195 @@
+name: Cross Platform Build
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: cross-platform-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.27.4
+
+jobs:
+  build-windows:
+    name: ${{ matrix.app }} (windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [super_admin, client]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate Windows platform folder
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: flutter create --platforms=windows .
+
+      - name: Resolve dependencies
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: flutter pub get
+
+      - name: Build release (windows)
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build windows --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Stage Windows exe
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$(find apps/${{ matrix.app }}/build/windows -type f -name '*.exe' -not -path '*/installer/*' | head -n 1 || true)"
+          if [ -z "$src" ]; then
+            echo "No Windows .exe found under build/windows"
+            find apps/${{ matrix.app }}/build/windows -type f || true
+            exit 1
+          fi
+          echo "Staging $src"
+          mkdir -p "$HOME/dist"
+          cp "$src" "$HOME/dist/professor_${{ matrix.app }}_windows.exe"
+          ls -lh "$HOME/dist/"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor_${{ matrix.app }}_windows
+          path: ~/dist/*.exe
+          if-no-files-found: error
+
+  build-linux:
+    name: ${{ matrix.app }} (linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [super_admin, client]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate Linux platform folder
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: flutter create --platforms=linux .
+
+      - name: Resolve dependencies
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: flutter pub get
+
+      - name: Build release (linux)
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build linux --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Stage Linux AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$(find apps/${{ matrix.app }}/build/linux -type f -name '*.AppImage' | head -n 1 || true)"
+          if [ -z "$src" ]; then
+            echo "No .AppImage found under build/linux; listing output"
+            find apps/${{ matrix.app }}/build/linux -maxdepth 4 -type f | head -50 || true
+            exit 1
+          fi
+          echo "Staging $src"
+          mkdir -p "$HOME/dist"
+          cp "$src" "$HOME/dist/professor_${{ matrix.app }}_linux.AppImage"
+          ls -lh "$HOME/dist/"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor_${{ matrix.app }}_linux
+          path: ~/dist/*.AppImage
+          if-no-files-found: error
+
+  build-macos:
+    name: ${{ matrix.app }} (macos)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [super_admin, client]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate macOS platform folder
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: flutter create --platforms=macos .
+
+      - name: Resolve dependencies
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        run: flutter pub get
+
+      - name: Build release (macos)
+        shell: bash
+        working-directory: apps/${{ matrix.app }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build macos --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Stage macOS .app as zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_path="$(find apps/${{ matrix.app }}/build/macos -type d -name '*.app' | head -n 1 || true)"
+          if [ -z "$app_path" ]; then
+            echo "No .app bundle found under build/macos"
+            find apps/${{ matrix.app }}/build/macos -maxdepth 5 | head -50 || true
+            exit 1
+          fi
+          echo "Staging $app_path"
+          out="$HOME/dist/professor_${{ matrix.app }}_macos.zip"
+          mkdir -p "$HOME/dist"
+          cp -R "$app_path" "$HOME/dist/tmp_app"
+          (cd "$HOME/dist" && zip -qr "professor_${{ matrix.app }}_macos.zip" "tmp_app")
+          rm -rf "$HOME/dist/tmp_app"
+          ls -lh "$HOME/dist/"
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: professor_${{ matrix.app }}_macos
+          path: ~/dist/*.zip
+          if-no-files-found: error

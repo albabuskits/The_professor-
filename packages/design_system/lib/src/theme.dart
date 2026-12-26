@@ -16,6 +16,13 @@ class AppColors {
   static const Color danger = Color(0xFFC0392B);
   static const Color info = Color(0xFF2474B5);
 
+  // Soft tinted surfaces used for badges, banners and icon tiles.
+  static const Color successSoft = Color(0xFFE3F4EC);
+  static const Color warningSoft = Color(0xFFFDEFDF);
+  static const Color dangerSoft = Color(0xFFFDECEA);
+  static const Color infoSoft = Color(0xFFE7F1FA);
+  static const Color goldSoftTint = Color(0xFFFBF3E2);
+
   // Light surfaces
   static const Color lightBackground = Color(0xFFF4F6FB);
   static const Color lightSurface = Color(0xFFFFFFFF);
@@ -91,6 +98,7 @@ class AppTheme {
         error: AppColors.danger,
         surface: AppColors.lightSurface,
         onSurface: AppColors.lightText,
+        onSurfaceVariant: AppColors.lightMuted,
         surfaceContainerHighest: AppColors.lightSurfaceAlt,
         outline: AppColors.lightBorder,
         outlineVariant: AppColors.lightBorder,
@@ -108,6 +116,7 @@ class AppTheme {
       error: const Color(0xFFFF7A6B),
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
+      onSurfaceVariant: AppColors.darkMuted,
       surfaceContainerHighest: AppColors.darkSurfaceAlt,
       outline: AppColors.darkBorder,
       outlineVariant: AppColors.darkBorder,
@@ -246,6 +255,12 @@ class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusXl)),
         ),
+      ),
+      dialogTheme: DialogTheme(
+        backgroundColor: isLight ? Colors.white : AppColors.darkSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
       floatingActionButtonTheme: FloatingActionButtonThemeData(

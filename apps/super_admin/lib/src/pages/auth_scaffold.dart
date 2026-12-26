@@ -21,7 +21,7 @@ class AuthScaffold extends ConsumerWidget {
       children: [
         Row(
           children: [
-            if (!isWide) const AppBrandMark(compact: true),
+            if (!isWide) const AppBrandMark(compact: true, icon: Icons.verified_user_rounded),
             const Spacer(),
             IconButton(
               tooltip: context.t('common.language'),
@@ -92,7 +92,7 @@ class _HeroPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppBrandMark(light: true),
+          const AppBrandMark(light: true, icon: Icons.verified_user_rounded),
           const Spacer(),
           Text(
             context.t('super_admin'),

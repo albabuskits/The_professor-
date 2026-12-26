@@ -34,7 +34,7 @@ class ConfigMissingPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppBrandMark(),
+              const AppBrandMark(icon: Icons.verified_user_rounded),
               const SizedBox(height: 28),
               AppCard(
                 child: Column(

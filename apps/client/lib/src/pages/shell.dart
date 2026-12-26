@@ -15,15 +15,15 @@ class _Destination {
 }
 
 const List<_Destination> _destinations = [
-  _Destination('/dashboard', Icons.space_dashboard_rounded, 'nav.dashboard', mobilePrimary: true),
+  _Destination('/dashboard', Icons.dashboard_rounded, 'nav.dashboard', mobilePrimary: true),
+  _Destination('/finance', Icons.account_balance_wallet_rounded, 'nav.finance', mobilePrimary: true),
+  _Destination('/accounting', Icons.menu_book_rounded, 'nav.accounting', mobilePrimary: true),
   _Destination('/pos', Icons.point_of_sale_rounded, 'nav.pos', mobilePrimary: true),
   _Destination('/sales', Icons.receipt_long_rounded, 'nav.sales', mobilePrimary: true),
-  _Destination('/purchases', Icons.shopping_cart_checkout_rounded, 'nav.purchases'),
-  _Destination('/inventory', Icons.inventory_2_rounded, 'nav.inventory', mobilePrimary: true),
+  _Destination('/purchases', Icons.storefront_rounded, 'nav.purchases'),
+  _Destination('/inventory', Icons.warehouse_rounded, 'nav.inventory', mobilePrimary: true),
   _Destination('/customers', Icons.people_alt_rounded, 'nav.customers'),
   _Destination('/suppliers', Icons.local_shipping_rounded, 'nav.suppliers'),
-  _Destination('/finance', Icons.account_balance_wallet_rounded, 'nav.finance'),
-  _Destination('/accounting', Icons.menu_book_rounded, 'nav.accounting'),
   _Destination('/reports', Icons.bar_chart_rounded, 'nav.reports', mobilePrimary: true),
   _Destination('/team', Icons.groups_rounded, 'nav.team'),
   _Destination('/sync', Icons.cloud_sync_rounded, 'nav.sync'),

@@ -14,8 +14,8 @@ class _Destination {
 }
 
 const List<_Destination> _destinations = [
-  _Destination('/dashboard', Icons.space_dashboard_rounded, 'nav.dashboard'),
-  _Destination('/tenants', Icons.business_rounded, 'nav.tenants'),
+  _Destination('/dashboard', Icons.dashboard_rounded, 'nav.dashboard'),
+  _Destination('/tenants', Icons.apartment_rounded, 'nav.tenants'),
   _Destination('/plans', Icons.workspace_premium_rounded, 'nav.plans'),
   _Destination('/admins', Icons.admin_panel_settings_rounded, 'nav.admins'),
   _Destination('/audits', Icons.history_rounded, 'nav.audits'),
@@ -68,7 +68,7 @@ class AppShell extends ConsumerWidget {
         titleSpacing: 16,
         title: Row(
           children: [
-            const AppBrandMark(compact: true),
+            const AppBrandMark(compact: true, icon: Icons.verified_user_rounded),
             const SizedBox(width: 12),
             Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
           ],
@@ -106,7 +106,7 @@ class _Sidebar extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
-            child: AppBrandMark(),
+            child: AppBrandMark(icon: Icons.verified_user_rounded),
           ),
           const SizedBox(height: 6),
           Padding(
@@ -323,7 +323,7 @@ class ForbiddenPage extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const AppBrandMark(),
+                  const AppBrandMark(icon: Icons.verified_user_rounded),
                   const SizedBox(height: 24),
                   Icon(Icons.gpp_maybe_rounded, size: 52, color: Theme.of(context).colorScheme.error),
                   const SizedBox(height: 14),

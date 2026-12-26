@@ -23,10 +23,11 @@ class AppBreakpoints {
 
 /// Premium brand mark used on auth screens and the app shell.
 class AppBrandMark extends StatelessWidget {
-  const AppBrandMark({super.key, this.compact = false, this.light = false});
+  const AppBrandMark({super.key, this.compact = false, this.light = false, this.icon = Icons.calculate_rounded});
 
   final bool compact;
   final bool light;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,7 @@ class AppBrandMark extends StatelessWidget {
             borderRadius: BorderRadius.circular(13),
             boxShadow: AppShadows.soft,
           ),
-          child: Icon(Icons.calculate_rounded, color: AppColors.goldSoft, size: compact ? 22 : 26),
+          child: Icon(icon, color: AppColors.goldSoft, size: compact ? 22 : 26),
         ),
         if (!compact) ...[
           const SizedBox(width: 12),
@@ -150,11 +151,16 @@ class StatCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: accent.withAlpha(28),
-                  borderRadius: BorderRadius.circular(11),
+                  gradient: LinearGradient(
+                    colors: [accent.withAlpha(44), accent.withAlpha(14)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: accent.withAlpha(46)),
                 ),
                 child: Icon(icon ?? Icons.insights_rounded, color: accent, size: 20),
               ),
@@ -596,11 +602,22 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withAlpha(28),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withAlpha(70)),
+        border: Border.all(color: color.withAlpha(78)),
       ),
-      child: Text(
-        resolved,
-        style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            resolved,
+            style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
@@ -653,11 +670,16 @@ class AppEmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 68,
-              height: 68,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
-                color: scheme.primary.withAlpha(20),
+                gradient: LinearGradient(
+                  colors: [scheme.primary.withAlpha(36), scheme.primary.withAlpha(10)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
                 shape: BoxShape.circle,
+                border: Border.all(color: scheme.primary.withAlpha(40)),
               ),
               child: Icon(icon, size: 32, color: scheme.primary),
             ),
@@ -695,9 +717,17 @@ class AppErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(color: scheme.error.withAlpha(24), shape: BoxShape.circle),
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [scheme.error.withAlpha(36), scheme.error.withAlpha(10)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.error.withAlpha(46)),
+              ),
               child: Icon(Icons.error_outline_rounded, size: 32, color: scheme.error),
             ),
             const SizedBox(height: 16),
@@ -765,8 +795,16 @@ class AppBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(_icon(), color: color, size: 20),
-          const SizedBox(width: 10),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withAlpha(36),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(_icon(), color: color, size: 18),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
           ),
@@ -902,7 +940,14 @@ Future<bool> showConfirmDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
-      title: Text(title),
+      elevation: 8,
+      surfaceTintColor: Colors.transparent,
+      icon: Icon(
+        destructive ? Icons.warning_amber_rounded : Icons.help_outline_rounded,
+        color: destructive ? Theme.of(ctx).colorScheme.error : Theme.of(ctx).colorScheme.primary,
+        size: 30,
+      ),
+      title: Text(title, textAlign: TextAlign.center),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Text(message),
@@ -1014,13 +1059,18 @@ class AppIconAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tint = color ?? Theme.of(context).colorScheme.primary;
     return IconButton(
       tooltip: tooltip,
-      icon: Icon(icon, size: 19, color: color),
+      icon: Icon(icon, size: 18, color: tint),
       onPressed: onPressed,
       visualDensity: VisualDensity.compact,
       constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
       padding: const EdgeInsets.all(6),
+      style: IconButton.styleFrom(
+        backgroundColor: tint.withAlpha(22),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSpacing.radiusSm)),
+      ),
     );
   }
 }
