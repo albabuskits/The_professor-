@@ -77,6 +77,13 @@ jobs:
               }
           """
 
+          proguard_rules = '''
+          -dontwarn com.google.errorprone.annotations.**
+          -dontwarn javax.annotation.**
+          -dontwarn javax.annotation.concurrent.**
+          -ignorewarnings
+          '''
+
           def patch(path, block, kotlin):
               s = path.read_text()
               if 'create("release")' not in s:
@@ -84,14 +91,17 @@ jobs:
                   if n != 1:
                       raise SystemExit('could not locate android block in ' + str(path))
               if kotlin:
-                  s2 = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
-                              'signingConfig = signingConfigs.getByName("release")', s)
+                  repl = ('signingConfig = signingConfigs.getByName("release")\n'
+                          '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")')
+                  s2 = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)', repl, s)
               else:
-                  s2 = re.sub(r'signingConfig\s*=?\s*signingConfigs\.debug',
-                              'signingConfig = signingConfigs.getByName("release")', s)
+                  repl = ('signingConfig = signingConfigs.getByName("release")\n'
+                          '            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"')
+                  s2 = re.sub(r'signingConfig\s*=?\s*signingConfigs\.debug', repl, s)
               if s2 == s:
                   raise SystemExit('could not replace debug signing config in ' + str(path))
               path.write_text(s2)
+              path.parent.joinpath('proguard-rules.pro').write_text(proguard_rules.strip() + '\n')
               print('patched', path)
 
           kt = pathlib.Path('app/build.gradle.kts')
