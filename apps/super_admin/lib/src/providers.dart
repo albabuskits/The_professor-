@@ -201,6 +201,22 @@ class AdminSessionNotifier extends StateNotifier<AdminSessionState> {
     } catch (error) {
       if (!mounted) return;
       final failure = ErrorMapper.map(error);
+      final msg = failure.message.toLowerCase();
+      // Stale session errors should not confuse the user on the login screen.
+      // Silently sign out and show a clean signed-out state instead.
+      if (msg.contains('verification code') ||
+          msg.contains('invalid or expired') ||
+          msg.contains('session expired') ||
+          msg.contains('refresh token')) {
+        try {
+          await _service.auth.signOut();
+        } catch (_) {
+          // Best-effort cleanup.
+        }
+        if (!mounted) return;
+        state = const AdminSessionState(stage: AdminStage.signedOut);
+        return;
+      }
       state = AdminSessionState(stage: AdminStage.signedOut, error: failure.message, user: _service.auth.currentUser);
     }
   }
@@ -208,6 +224,14 @@ class AdminSessionNotifier extends StateNotifier<AdminSessionState> {
   Future<void> signIn({required String email, required String password}) async {
     state = state.copyWith(busy: true, clearError: true);
     try {
+      // Clear any stale session before signing in with fresh credentials.
+      if (_service.auth.currentUser != null) {
+        try {
+          await _service.auth.signOut();
+        } catch (_) {
+          // Best-effort cleanup of expired session.
+        }
+      }
       await _service.auth.signIn(email: email, password: password);
       if (!mounted) return;
       await _resolve();
