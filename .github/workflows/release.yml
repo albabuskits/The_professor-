@@ -55,7 +55,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
 
-          kotlin_block = '''
+          kotlin_block = """
               signingConfigs {
                   create("release") {
                       keyAlias = System.getenv("ANDROID_KEY_ALIAS")
@@ -64,9 +64,9 @@ jobs:
                       storePassword = System.getenv("ANDROID_STORE_PASSWORD")
                   }
               }
-          '''
+          """
 
-          groovy_block = '''
+          groovy_block = """
               signingConfigs {
                   create("release") {
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
@@ -75,11 +75,11 @@ jobs:
                       storePassword System.getenv("ANDROID_STORE_PASSWORD")
                   }
               }
-          '''
+          """
 
           def patch(path, block, kotlin):
               s = path.read_text()
-              if 'signingConfigs' not in s:
+              if 'create("release")' not in s:
                   s, n = re.subn(r'(android\s*\{)', lambda m: m.group(1) + block, s, count=1)
                   if n != 1:
                       raise SystemExit('could not locate android block in ' + str(path))
@@ -89,20 +89,8 @@ jobs:
               else:
                   s2 = re.sub(r'signingConfig\s*=?\s*signingConfigs\.debug',
                               'signingConfig = signingConfigs.getByName("release")', s)
-                  if s2 == s:
-                      s2 = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
-                                  'signingConfig = signingConfigs.getByName("release")', s)
-              if 'signingConfigs.release' not in s2 and 'getByName("release")' not in s2:
-                  if kotlin:
-                      s2, n = re.subn(r'(release\s*\{)',
-                                      r'\1\n            signingConfig = signingConfigs.getByName("release")',
-                                      s2, count=1)
-                  else:
-                      s2, n = re.subn(r'(release\s*\{)',
-                                      r'\1\n            signingConfig signingConfigs.release',
-                                      s2, count=1)
-                  if n != 1:
-                      raise SystemExit('could not locate release buildType in ' + str(path))
+              if s2 == s:
+                  raise SystemExit('could not replace debug signing config in ' + str(path))
               path.write_text(s2)
               print('patched', path)
 
@@ -115,7 +103,7 @@ jobs:
           else:
               raise SystemExit('no app build.gradle found')
           PY
-          grep -n "signingConfig" app/build.gradle* || true
+          grep -n "signing" app/build.gradle*
 
       - name: Ensure Android INTERNET permission for release builds
         shell: bash
