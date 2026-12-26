@@ -1,0 +1,45 @@
+name: Check Supabase key
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe auth settings
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, base64, json, hashlib, urllib.request, urllib.error
+          url = os.environ.get('SUPABASE_URL','')
+          key = os.environ.get('SUPABASE_ANON_KEY','')
+          print('url:', repr(url))
+          print('key length:', len(key), 'stripped length:', len(key.strip()), 'has newline:', '\n' in key)
+          print('key prefix:', key[:12])
+          try:
+              parts = key.strip().split('.')
+              if len(parts) == 3:
+                  def dec(p):
+                      p += '=' * (-len(p) % 4)
+                      return json.loads(base64.urlsafe_b64decode(p))
+                  print('jwt header:', dec(parts[0]))
+                  payload = dec(parts[1])
+                  print('jwt role:', payload.get('role'), 'ref:', payload.get('ref'), 'iss:', payload.get('iss'), 'exp:', payload.get('exp'))
+              else:
+                  print('not a JWT (new API key format)')
+          except Exception as e:
+              print('jwt decode failed:', type(e).__name__, str(e)[:120])
+          print('sha256 first 12:', hashlib.sha256(key.strip().encode()).hexdigest()[:12])
+          for label, method, path, body in [
+              ('settings', 'GET', '/auth/v1/settings', None),
+              ('token', 'POST', '/auth/v1/token?grant_type=password', {'email':'nonexistent-probe@example.com','password':'not-a-real-password-123'}),
+          ]:
+              req = urllib.request.Request(url.rstrip('/') + path, method=method, headers={'apikey': key.strip(), 'Authorization': 'Bearer ' + key.strip(), 'Content-Type': 'application/json'}, data=None if body is None else json.dumps(body).encode())
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      print(label, 'status', r.status, r.read(300).decode('utf-8','replace'))
+              except urllib.error.HTTPError as e:
+                  print(label, 'status', e.code, e.read(300).decode('utf-8','replace'))
+              except Exception as e:
+                  print(label, 'error', type(e).__name__, str(e)[:200])
+          PY
