@@ -1,0 +1,35 @@
+name: Deploy Edge Functions
+
+on:
+  workflow_dispatch:
+    inputs:
+      function_name:
+        description: "Function directory under supabase/functions"
+        required: true
+        default: "complete-password-reset"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: kcdayiwfkwvwnwvpjnub
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        run: test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy function
+        env:
+          FUNCTION_NAME: ${{ inputs.function_name }}
+        run: |
+          supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF"
