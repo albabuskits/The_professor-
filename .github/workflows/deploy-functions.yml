@@ -32,4 +32,4 @@ jobs:
         env:
           FUNCTION_NAME: ${{ inputs.function_name }}
         run: |
-          supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF"
+          supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF" --yes
