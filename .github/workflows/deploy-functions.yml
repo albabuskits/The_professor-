@@ -7,6 +7,10 @@ on:
         description: "Function directory under supabase/functions"
         required: true
         default: "complete-password-reset"
+      verify_jwt:
+        description: "Let the Supabase gateway verify the JWT before invoking the function"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +22,7 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       PROJECT_REF: kcdayiwfkwvwnwvpjnub
+      VERIFY_JWT: ${{ inputs.verify_jwt }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,4 +37,8 @@ jobs:
         env:
           FUNCTION_NAME: ${{ inputs.function_name }}
         run: |
-          supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF" --yes
+          args=(--project-ref "$PROJECT_REF" --yes)
+          if [ "$VERIFY_JWT" != "true" ]; then
+            args+=(--no-verify-jwt)
+          fi
+          supabase functions deploy "$FUNCTION_NAME" "${args[@]}"
